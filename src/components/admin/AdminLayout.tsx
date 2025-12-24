@@ -24,11 +24,11 @@ const navigation = [
   { name: 'Bible Requests', href: '/admin/bible-requests', icon: Book },
   { name: 'Contact Messages', href: '/admin/contact', icon: Mail },
   { name: 'Ambassador Apps', href: '/admin/ambassadors', icon: Users },
-  { name: 'Ministry Submissions', href: '/admin/ministries', icon: Church },
-  { name: 'Manage Ministries', href: '/admin/ministries/manage', icon: Church },
+  { name: 'Ministry Submissions', href: '/admin/ministry-submissions', icon: Church },
+  { name: 'Manage Ministries', href: '/admin/ministries', icon: Church },
   { name: 'Events', href: '/admin/events', icon: Calendar },
-  { name: 'Resources CMS', href: '/admin/resources', icon: FileText },
   { name: 'Bible Inventory', href: '/admin/inventory', icon: BookOpen },
+  { name: 'Manage Admins', href: '/admin/admins', icon: Users },
 ];
 
 export function AdminLayout({ children }: AdminLayoutProps) {

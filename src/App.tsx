@@ -25,7 +25,10 @@ import { BibleRequestsPage } from './pages/admin/BibleRequestsPage';
 import { ContactMessagesPage } from './pages/admin/ContactMessagesPage';
 import { AmbassadorApplicationsPage } from './pages/admin/AmbassadorApplicationsPage';
 import { BibleInventoryPage } from './pages/admin/BibleInventoryPage';
-import { AdminDemoPage } from './pages/admin/AdminDemoPage';
+import { ManageAdminsPage } from './pages/admin/ManageAdminsPage';
+import { MinistrySubmissionsPage } from './pages/admin/MinistrySubmissionsPage';
+import { ManageMinistriesPage } from './pages/admin/ManageMinistriesPage';
+import { EventsManagementPage } from './pages/admin/EventsManagementPage';
 import { ProtectedRoute } from './components/admin/ProtectedRoute';
 
 function App() {
@@ -53,14 +56,16 @@ function App() {
         <Route path="/be-an-ambassador" element={<AmbassadorApplicationPage />} />
 
         {/* Admin Routes */}
-        <Route path="/admin" element={<AdminDemoPage />} />
-        <Route path="/admin/demo" element={<AdminDemoPage />} />
         <Route path="/admin/login" element={<AdminLoginPage />} />
         <Route path="/admin/dashboard" element={<ProtectedRoute><AdminDashboardPage /></ProtectedRoute>} />
         <Route path="/admin/bible-requests" element={<ProtectedRoute><BibleRequestsPage /></ProtectedRoute>} />
         <Route path="/admin/contact" element={<ProtectedRoute><ContactMessagesPage /></ProtectedRoute>} />
         <Route path="/admin/ambassadors" element={<ProtectedRoute><AmbassadorApplicationsPage /></ProtectedRoute>} />
         <Route path="/admin/inventory" element={<ProtectedRoute><BibleInventoryPage /></ProtectedRoute>} />
+        <Route path="/admin/admins" element={<ProtectedRoute><ManageAdminsPage /></ProtectedRoute>} />
+        <Route path="/admin/ministry-submissions" element={<ProtectedRoute><MinistrySubmissionsPage /></ProtectedRoute>} />
+        <Route path="/admin/ministries" element={<ProtectedRoute><ManageMinistriesPage /></ProtectedRoute>} />
+        <Route path="/admin/events" element={<ProtectedRoute><EventsManagementPage /></ProtectedRoute>} />
 
         {/* Fallback - redirect to home */}
         <Route path="*" element={<HomePage />} />

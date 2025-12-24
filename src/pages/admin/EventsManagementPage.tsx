@@ -109,6 +109,30 @@ export function EventsManagementPage() {
     }
   };
 
+  const handleDeleteAll = async () => {
+    if (!confirm('⚠️ Are you ABSOLUTELY SURE you want to delete ALL events? This cannot be undone!')) {
+      return;
+    }
+
+    if (!confirm('This will permanently delete ALL events from the database. Type confirmation required in next step.')) {
+      return;
+    }
+
+    try {
+      const { error } = await supabase
+        .from('events')
+        .delete()
+        .neq('id', '00000000-0000-0000-0000-000000000000'); // Delete all rows
+
+      if (error) throw error;
+      alert('All events deleted successfully!');
+      await loadEvents();
+    } catch (error) {
+      console.error('Error deleting all events:', error);
+      alert('Failed to delete all events');
+    }
+  };
+
   const resetForm = () => {
     setFormData({
       title: '',
@@ -145,13 +169,24 @@ export function EventsManagementPage() {
             <h1 className="font-heading text-3xl font-bold text-gray-900">Events Management</h1>
             <p className="text-gray-600 mt-2">Add, edit, or remove events</p>
           </div>
-          <button
-            onClick={() => setShowForm(true)}
-            className="flex items-center gap-2 px-4 py-2 bg-gold hover:bg-gold/90 text-black font-bold rounded-lg transition-colors"
-          >
-            <Plus className="w-5 h-5" />
-            Add Event
-          </button>
+          <div className="flex gap-2">
+            {events.length > 0 && (
+              <button
+                onClick={handleDeleteAll}
+                className="flex items-center gap-2 px-4 py-2 bg-red-600 hover:bg-red-700 text-white font-bold rounded-lg transition-colors"
+              >
+                <Trash2 className="w-5 h-5" />
+                Delete All
+              </button>
+            )}
+            <button
+              onClick={() => setShowForm(true)}
+              className="flex items-center gap-2 px-4 py-2 bg-gold hover:bg-gold/90 text-black font-bold rounded-lg transition-colors"
+            >
+              <Plus className="w-5 h-5" />
+              Add Event
+            </button>
+          </div>
         </div>
 
         {/* Stats */}

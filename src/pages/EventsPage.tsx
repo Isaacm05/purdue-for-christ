@@ -1,41 +1,53 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Calendar, Clock, MapPin, X, ChevronLeft, ChevronRight } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Header } from '../components/layout/Header';
 import { Footer } from '../components/layout/Footer';
 import { DecorativeRectangle } from '../components/shared/DecorativeRectangles';
 import { BlobButton } from '../components/shared/BlobButton';
+import { supabase } from '../lib/supabase';
 
 interface Event {
-  id: number;
+  id: string;
   title: string;
-  ministry: string;
-  date: Date;
-  time: string;
-  location: string;
+  ministry?: string;
+  date: string;
+  time?: string;
+  location?: string;
   description: string;
-  website?: string;
-  ministryId?: string;
+  image_url?: string;
+  recurrence?: string;
 }
-
-const events: Event[] = [
-  { id: 1, title: 'Weekly Worship Night', ministry: 'P4C Collective', date: new Date(2025, 0, 22), time: '7:00 PM', location: 'Stewart Center 302', description: 'Join us for worship and fellowship with students from across campus. All are welcome to this time of praise and community.', website: 'https://purdueforchrist.org' },
-  { id: 2, title: 'Prayer Walk', ministry: 'Campus House', date: new Date(2025, 0, 25), time: '8:00 AM', location: 'Engineering Fountain', description: 'Walking the campus to pray for students, faculty, and the university. Meet at the fountain and we\'ll walk together.', ministryId: 'campus-house' },
-  { id: 3, title: 'Community Dinner', ministry: 'Cru', date: new Date(2025, 0, 27), time: '6:30 PM', location: 'PMU Ballrooms', description: 'Free dinner and community building. Open to everyone! Great opportunity to meet new people and enjoy a meal together.', ministryId: 'cru' },
-  { id: 4, title: 'Bible Study Kickoff', ministry: 'Navigators', date: new Date(2025, 1, 1), time: '8:00 PM', location: 'WALC 1018', description: 'Starting a new study through the book of Romans. All are welcome, no prior Bible knowledge needed.', ministryId: 'navigators' },
-  { id: 5, title: 'Service Saturday', ministry: 'P4C Collective', date: new Date(2025, 1, 8), time: '9:00 AM', location: 'Meet at PMU', description: 'Serving the Lafayette community together. Lunch provided. We\'ll be working with local nonprofits on various projects.', website: 'https://purdueforchrist.org/events/service-saturday' },
-  { id: 6, title: 'Worship & Prayer', ministry: 'BCM', date: new Date(2025, 1, 12), time: '7:30 PM', location: 'BCM House', description: 'An evening dedicated to worship and intercession for campus. Come expecting God to move!', ministryId: 'bcm' },
-  { id: 7, title: 'YHWH Night', ministry: 'P4C Collective', date: new Date(2025, 1, 15), time: '7:00 PM', location: 'Elliott Hall of Music', description: 'Join hundreds of students from across campus ministries for a powerful night of unified worship. This semester\'s YHWH Night will feature worship teams from multiple ministries coming together to lead us in praise.', website: 'https://purdueforchrist.org/yhwh-night' },
-  { id: 8, title: 'Small Group Leaders Training', ministry: 'RUF', date: new Date(2025, 1, 18), time: '6:00 PM', location: 'RUF House', description: 'Training session for current and prospective small group leaders. Learn best practices for facilitating discussions and shepherding your group.', ministryId: 'ruf' },
-  { id: 9, title: 'Outreach Day', ministry: 'Other', date: new Date(2025, 1, 22), time: '2:00 PM', location: 'Memorial Mall', description: 'Join us as we share the Gospel with students on campus. Training provided beforehand for those who want it.' },
-];
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const DAYS_OF_WEEK = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 export function EventsPage() {
-  const [currentDate, setCurrentDate] = useState(new Date(2025, 0, 1)); // January 2025
+  const [currentDate, setCurrentDate] = useState(new Date());
   const [selectedEvent, setSelectedEvent] = useState<Event | null>(null);
+  const [events, setEvents] = useState<Event[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    loadEvents();
+  }, []);
+
+  const loadEvents = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('events')
+        .select('*')
+        .gte('date', new Date().toISOString().split('T')[0]) // Only future events
+        .order('date', { ascending: true });
+
+      if (error) throw error;
+      setEvents(data || []);
+    } catch (error) {
+      console.error('Error loading events:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const year = currentDate.getFullYear();
   const month = currentDate.getMonth();
@@ -45,13 +57,14 @@ export function EventsPage() {
   const daysInMonth = new Date(year, month + 1, 0).getDate();
 
   // Get events for current month
-  const monthEvents = events.filter(e => 
-    e.date.getMonth() === month && e.date.getFullYear() === year
-  );
+  const monthEvents = events.filter(e => {
+    const eventDate = new Date(e.date);
+    return eventDate.getMonth() === month && eventDate.getFullYear() === year;
+  });
 
   // Get events for a specific day
   const getEventsForDay = (day: number) => {
-    return monthEvents.filter(e => e.date.getDate() === day);
+    return monthEvents.filter(e => new Date(e.date).getDate() === day);
   };
 
   const prevMonth = () => {
@@ -186,39 +199,54 @@ export function EventsPage() {
             <h2 className="font-heading font-bold text-2xl md:text-3xl text-gray-900 mb-8">
               Upcoming Events
             </h2>
-            
-            <div className="space-y-4">
-              {events.slice(0, 6).map(event => (
-                <button
-                  key={event.id}
-                  onClick={() => setSelectedEvent(event)}
-                  className="w-full flex items-center gap-4 md:gap-6 p-4 md:p-6 bg-gray-50 hover:bg-gold/10 rounded-xl transition-colors text-left group"
-                >
-                  {/* Date */}
-                  <div className="shrink-0 w-16 text-center">
-                    <span className="block text-xs font-bold text-gold uppercase">
-                      {MONTHS[event.date.getMonth()].slice(0, 3)}
-                    </span>
-                    <span className="block text-3xl font-heading font-bold text-gray-900">
-                      {event.date.getDate()}
-                    </span>
-                  </div>
-                  
-                  {/* Details */}
-                  <div className="flex-1 min-w-0">
-                    <h3 className="font-heading font-bold text-lg text-gray-900 group-hover:text-gold transition-colors truncate">
-                      {event.title}
-                    </h3>
-                    <p className="text-sm text-gray-500 truncate">
-                      {event.ministry} • {event.time} • {event.location}
-                    </p>
-                  </div>
-                  
-                  {/* Arrow */}
-                  <ChevronRight className="w-5 h-5 text-gray-400 group-hover:text-gold transition-colors shrink-0" />
-                </button>
-              ))}
-            </div>
+
+            {loading ? (
+              <div className="text-center py-12">
+                <div className="w-12 h-12 border-4 border-gold border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+                <p className="text-gray-600">Loading events...</p>
+              </div>
+            ) : events.length === 0 ? (
+              <div className="text-center py-12">
+                <Calendar className="w-16 h-16 text-gray-300 mx-auto mb-4" />
+                <p className="text-gray-600">No upcoming events. Check back soon!</p>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {events.slice(0, 6).map(event => {
+                  const eventDate = new Date(event.date);
+                  return (
+                    <button
+                      key={event.id}
+                      onClick={() => setSelectedEvent(event)}
+                      className="w-full flex items-center gap-4 md:gap-6 p-4 md:p-6 bg-gray-50 hover:bg-gold/10 rounded-xl transition-colors text-left group"
+                    >
+                      {/* Date */}
+                      <div className="shrink-0 w-16 text-center">
+                        <span className="block text-xs font-bold text-gold uppercase">
+                          {MONTHS[eventDate.getMonth()].slice(0, 3)}
+                        </span>
+                        <span className="block text-3xl font-heading font-bold text-gray-900">
+                          {eventDate.getDate()}
+                        </span>
+                      </div>
+
+                      {/* Details */}
+                      <div className="flex-1 min-w-0">
+                        <h3 className="font-heading font-bold text-lg text-gray-900 group-hover:text-gold transition-colors truncate">
+                          {event.title}
+                        </h3>
+                        <p className="text-sm text-gray-500 truncate">
+                          {event.ministry && `${event.ministry} • `}{event.time && `${event.time} • `}{event.location || 'TBA'}
+                        </p>
+                      </div>
+
+                      {/* Arrow */}
+                      <ChevronRight className="w-5 h-5 text-gray-400 group-hover:text-gold transition-colors shrink-0" />
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
         </section>
 
@@ -281,20 +309,22 @@ export function EventsPage() {
                 >
                   <X className="w-5 h-5 text-gray-600" />
                 </button>
-                
+
                 <div className="flex items-start gap-4">
                   <div className="text-center">
                     <span className="block text-xs font-bold text-gold uppercase">
-                      {MONTHS[selectedEvent.date.getMonth()].slice(0, 3)}
+                      {MONTHS[new Date(selectedEvent.date).getMonth()].slice(0, 3)}
                     </span>
                     <span className="block text-4xl font-heading font-bold text-gray-900">
-                      {selectedEvent.date.getDate()}
+                      {new Date(selectedEvent.date).getDate()}
                     </span>
                   </div>
                   <div>
-                    <span className="inline-block text-xs font-bold uppercase tracking-widest text-gold mb-1">
-                      {selectedEvent.ministry}
-                    </span>
+                    {selectedEvent.ministry && (
+                      <span className="inline-block text-xs font-bold uppercase tracking-widest text-gold mb-1">
+                        {selectedEvent.ministry}
+                      </span>
+                    )}
                     <h2 className="font-heading font-bold text-2xl text-gray-900">
                       {selectedEvent.title}
                     </h2>
@@ -320,16 +350,12 @@ export function EventsPage() {
                 </div>
 
                 <div className="flex gap-3">
-                  {selectedEvent.website ? (
-                    <BlobButton href={selectedEvent.website} target="_blank" rel="noopener noreferrer" className="flex-1">
-                      Event Website
+                  {selectedEvent.image_url && (
+                    <BlobButton href={selectedEvent.image_url} target="_blank" rel="noopener noreferrer" className="flex-1">
+                      View Image
                     </BlobButton>
-                  ) : selectedEvent.ministryId && selectedEvent.ministry !== 'Other' ? (
-                    <BlobButton to={`/ministries?id=${selectedEvent.ministryId}`} className="flex-1">
-                      View Ministry
-                    </BlobButton>
-                  ) : null}
-                  <BlobButton onClick={() => setSelectedEvent(null)} variant="outline" className={selectedEvent.website || (selectedEvent.ministryId && selectedEvent.ministry !== 'Other') ? 'flex-1' : 'w-full'}>
+                  )}
+                  <BlobButton onClick={() => setSelectedEvent(null)} variant="outline" className={selectedEvent.image_url ? 'flex-1' : 'w-full'}>
                     Close
                   </BlobButton>
                 </div>

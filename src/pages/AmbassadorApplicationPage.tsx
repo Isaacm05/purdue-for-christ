@@ -15,6 +15,7 @@ export function AmbassadorApplicationPage() {
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [honeypot, setHoneypot] = useState('');
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -28,6 +29,13 @@ export function AmbassadorApplicationPage() {
     e.preventDefault();
     setSubmitting(true);
     setError(null);
+
+    // Bot protection - reject if honeypot is filled
+    if (honeypot) {
+      console.log('Bot detected');
+      setSubmitting(false);
+      return;
+    }
 
     try {
       const { error: insertError } = await supabase
@@ -150,6 +158,18 @@ export function AmbassadorApplicationPage() {
             </h2>
 
             <form onSubmit={handleSubmit} className="space-y-6">
+              {/* Honeypot field - hidden from users, catches bots */}
+              <input
+                type="text"
+                name="website"
+                value={honeypot}
+                onChange={(e) => setHoneypot(e.target.value)}
+                style={{ position: 'absolute', left: '-9999px' }}
+                tabIndex={-1}
+                autoComplete="off"
+                aria-hidden="true"
+              />
+
               {/* Personal Info */}
               <div className="space-y-4">
                 <h3 className="font-heading font-bold text-xl text-gray-900 mb-4">Your Information</h3>

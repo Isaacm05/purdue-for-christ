@@ -13,6 +13,7 @@ export function SubmitMinistryPage() {
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [honeypot, setHoneypot] = useState('');
   const [formData, setFormData] = useState({
     ministryName: '',
     category: '',
@@ -39,6 +40,13 @@ export function SubmitMinistryPage() {
     e.preventDefault();
     setSubmitting(true);
     setError(null);
+
+    // Bot protection - reject if honeypot is filled
+    if (honeypot) {
+      console.log('Bot detected');
+      setSubmitting(false);
+      return;
+    }
 
     try {
       // Determine type (ministry or church) from URL or default to ministry
@@ -151,6 +159,18 @@ export function SubmitMinistryPage() {
         <section className="bg-gray-200 py-20 px-6 md:px-8">
           <div className="max-w-2xl mx-auto">
             <form onSubmit={handleSubmit} className="space-y-8">
+              {/* Honeypot field - hidden from users, catches bots */}
+              <input
+                type="text"
+                name="website_url"
+                value={honeypot}
+                onChange={(e) => setHoneypot(e.target.value)}
+                style={{ position: 'absolute', left: '-9999px' }}
+                tabIndex={-1}
+                autoComplete="off"
+                aria-hidden="true"
+              />
+
               {/* Ministry Details */}
               <div className="space-y-6">
                 <h3 className="text-xl font-heading font-bold text-gray-800 flex items-center gap-3">

@@ -10,6 +10,7 @@ export function ContactPage() {
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [honeypot, setHoneypot] = useState('');
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -21,6 +22,13 @@ export function ContactPage() {
     e.preventDefault();
     setSubmitting(true);
     setError(null);
+
+    // Bot protection - reject if honeypot is filled
+    if (honeypot) {
+      console.log('Bot detected');
+      setSubmitting(false);
+      return;
+    }
 
     try {
       const { error: insertError } = await supabase
@@ -147,6 +155,18 @@ export function ContactPage() {
                     </div>
                   ) : (
                     <form onSubmit={handleSubmit} className="space-y-6">
+                      {/* Honeypot field - hidden from users, catches bots */}
+                      <input
+                        type="text"
+                        name="website"
+                        value={honeypot}
+                        onChange={(e) => setHoneypot(e.target.value)}
+                        style={{ position: 'absolute', left: '-9999px' }}
+                        tabIndex={-1}
+                        autoComplete="off"
+                        aria-hidden="true"
+                      />
+
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                         <div>
                           <label className="block text-sm font-bold text-gray-700 mb-2">Name *</label>

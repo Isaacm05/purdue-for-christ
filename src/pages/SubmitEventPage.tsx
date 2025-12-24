@@ -4,12 +4,16 @@ import { Header } from '../components/layout/Header';
 import { Footer } from '../components/layout/Footer';
 import { DecorativeRectangle } from '../components/shared/DecorativeRectangles';
 import { BlobButton } from '../components/shared/BlobButton';
+import { supabase } from '../lib/supabase';
 
 const EVENT_TYPES = ['Worship Night', 'Bible Study', 'Social/Fellowship', 'Service Project', 'Conference', 'Other'];
 const MINISTRIES = ['Campus House', 'Cru', 'Navigators', 'RUF', 'InterVarsity', 'BCM', 'P4C Collective', 'Other'];
 
 export function SubmitEventPage() {
   const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [honeypot, setHoneypot] = useState('');
   const [formData, setFormData] = useState({
     eventName: '',
     ministry: '',
@@ -24,9 +28,46 @@ export function SubmitEventPage() {
     submitterEmail: '',
   });
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSubmitted(true);
+    setSubmitting(true);
+    setError(null);
+
+    // Bot protection - reject if honeypot is filled
+    if (honeypot) {
+      console.log('Bot detected');
+      setSubmitting(false);
+      return;
+    }
+
+    try {
+      const { error: insertError } = await supabase
+        .from('events')
+        .insert([
+          {
+            title: formData.eventName,
+            ministry: formData.ministry,
+            date: formData.date,
+            time: formData.time,
+            location: formData.location,
+            description: formData.description,
+            website: formData.website || null,
+          },
+        ]);
+
+      if (insertError) {
+        throw insertError;
+      }
+
+      // TODO: Send notification to admin
+
+      setSubmitted(true);
+    } catch (err) {
+      console.error('Error submitting event:', err);
+      setError('Something went wrong. Please try again or contact us directly.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
@@ -86,6 +127,18 @@ export function SubmitEventPage() {
         <section className="bg-gray-200 py-20 px-6 md:px-8">
           <div className="max-w-2xl mx-auto">
             <form onSubmit={handleSubmit} className="space-y-8">
+              {/* Honeypot field - hidden from users, catches bots */}
+              <input
+                type="text"
+                name="website_url"
+                value={honeypot}
+                onChange={(e) => setHoneypot(e.target.value)}
+                style={{ position: 'absolute', left: '-9999px' }}
+                tabIndex={-1}
+                autoComplete="off"
+                aria-hidden="true"
+              />
+
               {/* Event Details */}
               <div className="space-y-6">
                 <h3 className="text-xl font-heading font-bold text-gray-800 flex items-center gap-3">
@@ -274,10 +327,17 @@ export function SubmitEventPage() {
                 </div>
               </div>
 
+              {/* Error Display */}
+              {error && (
+                <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl">
+                  {error}
+                </div>
+              )}
+
               {/* Submit */}
               <div className="pt-8 flex flex-col items-center gap-4">
-                <BlobButton type="submit" size="lg" className="w-full md:w-auto min-w-[280px]">
-                  Submit Event
+                <BlobButton type="submit" size="lg" className="w-full md:w-auto min-w-[280px]" disabled={submitting}>
+                  {submitting ? 'Submitting...' : 'Submit Event'}
                 </BlobButton>
                 <p className="text-gray-500 text-sm">Events are reviewed before being published.</p>
               </div>

@@ -59,6 +59,7 @@ export function InterestFormPage() {
   const [currentStep, setCurrentStep] = useState(0);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [submitted, setSubmitted] = useState(false);
+  const [honeypot, setHoneypot] = useState('');
   const [contactInfo, setContactInfo] = useState({ name: '', email: '' });
 
   const currentQuestion = questions[currentStep];
@@ -83,6 +84,14 @@ export function InterestFormPage() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+
+    // Bot protection - reject if honeypot is filled
+    if (honeypot) {
+      console.log('Bot detected');
+      return;
+    }
+
+    // TODO: Save to database
     setSubmitted(true);
   };
 
@@ -163,6 +172,18 @@ export function InterestFormPage() {
           <div className="max-w-2xl mx-auto">
             {showContactForm ? (
               <form onSubmit={handleSubmit} className="space-y-8">
+                {/* Honeypot field - hidden from users, catches bots */}
+                <input
+                  type="text"
+                  name="website"
+                  value={honeypot}
+                  onChange={(e) => setHoneypot(e.target.value)}
+                  style={{ position: 'absolute', left: '-9999px' }}
+                  tabIndex={-1}
+                  autoComplete="off"
+                  aria-hidden="true"
+                />
+
                 <div className="text-center mb-8">
                   <h2 className="text-2xl md:text-3xl font-heading font-bold text-gray-900 mb-4">
                     Where should we send your recommendations?

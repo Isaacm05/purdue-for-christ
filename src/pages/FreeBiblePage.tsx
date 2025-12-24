@@ -16,6 +16,7 @@ export function FreeBiblePage() {
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [honeypot, setHoneypot] = useState('');
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -27,6 +28,13 @@ export function FreeBiblePage() {
     e.preventDefault();
     setSubmitting(true);
     setError(null);
+
+    // Bot protection - reject if honeypot is filled
+    if (honeypot) {
+      console.log('Bot detected');
+      setSubmitting(false);
+      return;
+    }
 
     try {
       // Insert into Supabase
@@ -122,6 +130,18 @@ export function FreeBiblePage() {
         <section className="bg-white py-20 px-6">
           <div className="max-w-2xl mx-auto">
             <form onSubmit={handleSubmit} className="space-y-6">
+              {/* Honeypot field - hidden from users, catches bots */}
+              <input
+                type="text"
+                name="website"
+                value={honeypot}
+                onChange={(e) => setHoneypot(e.target.value)}
+                style={{ position: 'absolute', left: '-9999px' }}
+                tabIndex={-1}
+                autoComplete="off"
+                aria-hidden="true"
+              />
+
               {/* Personal Info */}
               <div className="space-y-4">
                 <h3 className="font-heading font-bold text-xl text-gray-900 mb-4">Your Information</h3>

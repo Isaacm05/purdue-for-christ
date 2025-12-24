@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Search, X, ExternalLink, Mail, Users, Clock, MapPin, ChevronRight } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -6,96 +6,21 @@ import { Header } from '../components/layout/Header';
 import { Footer } from '../components/layout/Footer';
 import { DecorativeRectangle } from '../components/shared/DecorativeRectangles';
 import { BlobButton } from '../components/shared/BlobButton';
+import { supabase } from '../lib/supabase';
 
 interface Ministry {
-  id: number;
+  id: string;
   name: string;
-  category: string;
-  description: string;
-  fullDescription: string;
-  meeting: string;
-  location?: string;
-  website?: string;
-  instagram?: string;
-  email?: string;
   type: 'ministry' | 'church';
+  description: string;
+  contact_email?: string;
+  contact_phone?: string;
+  website?: string;
+  meeting_time?: string;
+  meeting_location?: string;
+  filters: string[];
 }
 
-const MINISTRIES: Ministry[] = [
-  {
-    id: 1, name: 'Campus House', category: 'Worship', type: 'church',
-    description: 'A non-denominational church right in the heart of campus.',
-    fullDescription: 'Campus House is a vibrant, non-denominational church community located in the heart of Purdue\'s campus. We believe in creating a welcoming space where students can encounter Jesus, grow in their faith, and build lasting friendships.',
-    meeting: 'Sundays 9:00 AM, 11:00 AM, 5:00 PM',
-    location: '251 N Grant St',
-    website: 'https://campushouse.org',
-    instagram: 'https://instagram.com/campushouse',
-    email: 'info@campushouse.org'
-  },
-  {
-    id: 2, name: 'Cru', category: 'Fellowship', type: 'ministry',
-    description: 'A caring community passionate about connecting people to Jesus Christ.',
-    fullDescription: 'Cru at Purdue is part of a global movement of students passionate about knowing Jesus and making Him known. Through weekly large group meetings, small group Bible studies, and life-changing mission trips, we help students discover how a relationship with Jesus transforms every aspect of life.',
-    meeting: 'Thursdays 8:00 PM',
-    location: 'WTHR 200',
-    website: 'https://purduecru.com',
-    instagram: 'https://instagram.com/purduecru',
-    email: 'purdue.cru@gmail.com'
-  },
-  {
-    id: 3, name: 'Navigators', category: 'Bible Study', type: 'ministry',
-    description: 'To know Christ, make Him known, and help others do the same.',
-    fullDescription: 'The Navigators at Purdue focuses on deep, intentional discipleship through life-on-life relationships. Our approach emphasizes personal Bible study, Scripture memory, and one-on-one mentoring relationships.',
-    meeting: 'Fridays 7:00 PM',
-    website: 'https://navigators.org/purdue',
-    instagram: 'https://instagram.com/navspurdue'
-  },
-  {
-    id: 4, name: 'Reformed University Fellowship', category: 'Bible Study', type: 'ministry',
-    description: 'RUF is a Christian ministry reaching students for Christ and equipping them to serve.',
-    fullDescription: 'Reformed University Fellowship (RUF) is the campus ministry of the Presbyterian Church in America. We exist to reach students with the good news of Jesus Christ, build them up in their faith, and equip them to serve.',
-    meeting: 'Wednesdays 7:30 PM',
-    website: 'https://ruf.org/purdue',
-    instagram: 'https://instagram.com/rufpurdue',
-    email: 'ruf.purdue@gmail.com'
-  },
-  {
-    id: 5, name: 'Christian Student Center', category: 'Housing', type: 'ministry',
-    description: 'Affordable housing and a vibrant community for Christian men at Purdue.',
-    fullDescription: 'The Christian Student Center provides affordable housing for Christian men at Purdue in a community-focused environment. More than just a place to live, CSC is a brotherhood where residents support each other spiritually, academically, and socially.',
-    meeting: 'Weekly House Dinners',
-    website: 'https://cscpurdue.org',
-    instagram: 'https://instagram.com/csc_purdue'
-  },
-  {
-    id: 6, name: 'InterVarsity', category: 'Fellowship', type: 'ministry',
-    description: 'An interdenominational ministry focused on scripture study, prayer, and witnessing.',
-    fullDescription: 'InterVarsity Christian Fellowship at Purdue is an interdenominational ministry that helps students grow in their love for Jesus, his Word, and his people.',
-    meeting: 'Tuesdays 7:00 PM',
-    website: 'https://intervarsity.org/purdue',
-    instagram: 'https://instagram.com/ivpurdue'
-  },
-  {
-    id: 7, name: 'Baptist Student Foundation', category: 'Service', type: 'ministry',
-    description: 'A welcoming home for students to grow in faith through service, worship, and community.',
-    fullDescription: 'The Baptist Student Foundation at Purdue has been serving students for decades, providing a home away from home where faith, friendship, and service come together.',
-    meeting: 'Sundays 6:00 PM',
-    website: 'https://bsfpurdue.org',
-    instagram: 'https://instagram.com/bsf_purdue'
-  },
-  {
-    id: 8, name: 'Grace Church', category: 'Worship', type: 'church',
-    description: 'A gospel-centered church for all of West Lafayette.',
-    fullDescription: 'Grace Church exists to glorify God by making disciples of Jesus Christ through the gospel for all of West Lafayette. We have a vibrant college ministry called Grace Campus.',
-    meeting: 'Sundays 9:00 AM, 10:45 AM',
-    location: '1200 Horizon Drive',
-    website: 'https://gracewl.org',
-    email: 'info@gracewl.org'
-  },
-];
-
-const MINISTRY_CATEGORIES = ['All', 'Worship', 'Bible Study', 'Fellowship', 'Service', 'Housing'];
-const CHURCH_CATEGORIES = ['All', 'Worship', 'Bible Study'];
 
 const BLOB_SHAPES = [
   '235px 25px 215px 35px / 25px 215px 35px 245px',
@@ -161,33 +86,66 @@ function findClosestMatch(query: string, ministries: Ministry[]): string | null 
 export function MinistriesPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const isChurchView = searchParams.get('view') === 'churches';
-  
+
   const [searchQuery, setSearchQuery] = useState('');
   const [activeCategory, setActiveCategory] = useState('All');
   const [selectedMinistry, setSelectedMinistry] = useState<Ministry | null>(null);
+  const [ministries, setMinistries] = useState<Ministry[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  const categories = isChurchView ? CHURCH_CATEGORIES : MINISTRY_CATEGORIES;
-  
+  useEffect(() => {
+    loadMinistries();
+  }, []);
+
+  const loadMinistries = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('ministries')
+        .select('*')
+        .order('name', { ascending: true });
+
+      if (error) throw error;
+      setMinistries(data || []);
+    } catch (error) {
+      console.error('Error loading ministries:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Dynamically extract unique filters from database
+  const categories = useMemo(() => {
+    const filterSet = new Set<string>();
+    ministries
+      .filter(m => isChurchView ? m.type === 'church' : m.type === 'ministry')
+      .forEach(m => {
+        if (m.filters && Array.isArray(m.filters)) {
+          m.filters.forEach(f => filterSet.add(f));
+        }
+      });
+    return ['All', ...Array.from(filterSet).sort()];
+  }, [ministries, isChurchView]);
+
   const filteredMinistries = useMemo(() => {
-    return MINISTRIES.filter(m => {
+    return ministries.filter(m => {
       const matchesType = isChurchView ? m.type === 'church' : m.type === 'ministry';
-      const matchesCategory = activeCategory === 'All' || m.category === activeCategory;
+      const matchesCategory = activeCategory === 'All' || (m.filters && m.filters.includes(activeCategory));
       const matchesSearch = m.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
                            m.description.toLowerCase().includes(searchQuery.toLowerCase());
       return matchesType && matchesCategory && matchesSearch;
     });
-  }, [isChurchView, activeCategory, searchQuery]);
+  }, [ministries, isChurchView, activeCategory, searchQuery]);
 
   // Get autocorrect suggestion
   const suggestion = useMemo(() => {
     if (searchQuery && filteredMinistries.length === 0) {
-      const allOfType = MINISTRIES.filter(m =>
+      const allOfType = ministries.filter(m =>
         isChurchView ? m.type === 'church' : m.type === 'ministry'
       );
       return findClosestMatch(searchQuery, allOfType);
     }
     return null;
-  }, [searchQuery, filteredMinistries.length, isChurchView]);
+  }, [searchQuery, filteredMinistries.length, isChurchView, ministries]);
 
   const toggleView = () => {
     if (isChurchView) {
@@ -308,7 +266,17 @@ export function MinistriesPage() {
         <section className="py-20 px-6 bg-white min-h-[600px]">
           <div className="max-w-7xl mx-auto">
             <AnimatePresence mode="wait">
-              {filteredMinistries.length > 0 ? (
+              {loading ? (
+                <motion.div
+                  key="loading"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  className="text-center py-20"
+                >
+                  <div className="w-12 h-12 border-4 border-gold border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+                  <p className="text-gray-600">Loading {isChurchView ? 'churches' : 'ministries'}...</p>
+                </motion.div>
+              ) : filteredMinistries.length > 0 ? (
                 <motion.div
                   key={`${isChurchView}-${activeCategory}-${searchQuery}`}
                   initial={{ opacity: 0 }}
@@ -335,9 +303,11 @@ export function MinistriesPage() {
                       />
 
                       <div className="relative z-10 p-8 flex flex-col h-full">
-                        <span className="inline-block text-xs font-bold uppercase tracking-widest mb-3 text-gray-500 group-hover:text-white transition-colors">
-                          {ministry.category}
-                        </span>
+                        {ministry.filters && ministry.filters.length > 0 && (
+                          <span className="inline-block text-xs font-bold uppercase tracking-widest mb-3 text-gray-500 group-hover:text-white transition-colors">
+                            {ministry.filters[0]}
+                          </span>
+                        )}
                         <h3 className="text-2xl font-heading font-bold mb-3 text-gray-900 group-hover:text-white transition-colors">
                           {ministry.name}
                         </h3>
@@ -345,9 +315,11 @@ export function MinistriesPage() {
                           {ministry.description}
                         </p>
                         <div className="mt-auto">
-                          <p className="text-sm font-medium mb-4 text-gray-500 group-hover:text-white/80 transition-colors">
-                            {ministry.meeting}
-                          </p>
+                          {ministry.meeting_time && (
+                            <p className="text-sm font-medium mb-4 text-gray-500 group-hover:text-white/80 transition-colors">
+                              {ministry.meeting_time}
+                            </p>
+                          )}
                           <span className="inline-flex items-center text-sm font-bold uppercase tracking-wide text-gold group-hover:text-white transition-all">
                             Learn More
                             <ChevronRight className="ml-1 w-4 h-4 transition-transform group-hover:translate-x-1" />
@@ -440,9 +412,11 @@ export function MinistriesPage() {
               <div className="p-8">
                 <div className="flex justify-between items-start mb-6">
                   <div>
-                    <span className="text-xs font-bold uppercase tracking-widest text-gold mb-2 block">
-                      {selectedMinistry.category}
-                    </span>
+                    {selectedMinistry.filters && selectedMinistry.filters.length > 0 && (
+                      <span className="text-xs font-bold uppercase tracking-widest text-gold mb-2 block">
+                        {selectedMinistry.filters.join(' • ')}
+                      </span>
+                    )}
                     <h2 className="text-3xl font-heading font-bold text-gray-900">
                       {selectedMinistry.name}
                     </h2>
@@ -456,25 +430,27 @@ export function MinistriesPage() {
                 </div>
 
                 <p className="text-gray-600 leading-relaxed mb-8">
-                  {selectedMinistry.fullDescription}
+                  {selectedMinistry.description}
                 </p>
 
                 <div className="space-y-4 mb-8">
-                  <div className="flex items-center gap-3 text-gray-700">
-                    <Clock className="w-5 h-5 text-gold" />
-                    <span>{selectedMinistry.meeting}</span>
-                  </div>
-                  {selectedMinistry.location && (
+                  {selectedMinistry.meeting_time && (
                     <div className="flex items-center gap-3 text-gray-700">
-                      <MapPin className="w-5 h-5 text-gold" />
-                      <span>{selectedMinistry.location}</span>
+                      <Clock className="w-5 h-5 text-gold" />
+                      <span>{selectedMinistry.meeting_time}</span>
                     </div>
                   )}
-                  {selectedMinistry.email && (
+                  {selectedMinistry.meeting_location && (
+                    <div className="flex items-center gap-3 text-gray-700">
+                      <MapPin className="w-5 h-5 text-gold" />
+                      <span>{selectedMinistry.meeting_location}</span>
+                    </div>
+                  )}
+                  {selectedMinistry.contact_email && (
                     <div className="flex items-center gap-3 text-gray-700">
                       <Mail className="w-5 h-5 text-gold" />
-                      <a href={`mailto:${selectedMinistry.email}`} className="hover:text-gold transition-colors">
-                        {selectedMinistry.email}
+                      <a href={`mailto:${selectedMinistry.contact_email}`} className="hover:text-gold transition-colors">
+                        {selectedMinistry.contact_email}
                       </a>
                     </div>
                   )}
@@ -489,16 +465,6 @@ export function MinistriesPage() {
                       className="inline-flex items-center gap-2 px-6 py-3 bg-gold text-black font-heading font-bold text-sm uppercase tracking-wide blob-button"
                     >
                       Visit Website <ExternalLink className="w-4 h-4" />
-                    </a>
-                  )}
-                  {selectedMinistry.instagram && (
-                    <a
-                      href={selectedMinistry.instagram}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-2 px-6 py-3 border-2 border-gray-900 text-gray-900 font-heading font-bold text-sm uppercase tracking-wide blob-button hover:bg-gray-900 hover:text-white"
-                    >
-                      Instagram
                     </a>
                   )}
                 </div>

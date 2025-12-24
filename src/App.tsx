@@ -29,6 +29,7 @@ import { ManageAdminsPage } from './pages/admin/ManageAdminsPage';
 import { MinistrySubmissionsPage } from './pages/admin/MinistrySubmissionsPage';
 import { ManageMinistriesPage } from './pages/admin/ManageMinistriesPage';
 import { EventsManagementPage } from './pages/admin/EventsManagementPage';
+import { EmailTemplatesPage } from './pages/admin/EmailTemplatesPage';
 import { ProtectedRoute } from './components/admin/ProtectedRoute';
 
 function App() {
@@ -67,6 +68,7 @@ function App() {
         <Route path="/admin/ministry-submissions" element={<ProtectedRoute><MinistrySubmissionsPage /></ProtectedRoute>} />
         <Route path="/admin/ministries" element={<ProtectedRoute><ManageMinistriesPage /></ProtectedRoute>} />
         <Route path="/admin/events" element={<ProtectedRoute><EventsManagementPage /></ProtectedRoute>} />
+        <Route path="/admin/email-templates" element={<ProtectedRoute><EmailTemplatesPage /></ProtectedRoute>} />
 
         {/* Fallback - redirect to home */}
         <Route path="*" element={<HomePage />} />

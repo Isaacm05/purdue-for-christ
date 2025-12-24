@@ -28,6 +28,7 @@ const navigation = [
   { name: 'Manage Ministries', href: '/admin/ministries', icon: Church },
   { name: 'Events', href: '/admin/events', icon: Calendar },
   { name: 'Bible Inventory', href: '/admin/inventory', icon: BookOpen },
+  { name: 'Email Templates', href: '/admin/email-templates', icon: Mail },
   { name: 'Manage Admins', href: '/admin/admins', icon: Users },
 ];
 

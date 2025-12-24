@@ -40,6 +40,18 @@ CREATE TABLE events (
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
+-- Email templates table
+CREATE TABLE email_templates (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  name TEXT NOT NULL UNIQUE, -- e.g., 'bible_request_confirmation', 'contact_form_notification'
+  subject TEXT NOT NULL,
+  body TEXT NOT NULL,
+  description TEXT, -- What this template is for
+  variables JSONB, -- Available variables like {{name}}, {{email}}, etc.
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
 -- Resources table
 CREATE TABLE resources (
   id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),

@@ -8,6 +8,9 @@
 - [x] EventsPage displays database events with calendar
 - [x] Event creation form fixed (required fields match schema)
 - [x] Delete All Events functionality added
+- [x] Ministries/Churches page fetches from database
+- [x] Dynamic filter extraction from database (no hardcoded categories)
+- [x] SubmitEventPage saves to database
 
 ### Admin Dashboard
 - [x] Admin login with Supabase Auth
@@ -22,8 +25,17 @@
 - [x] Ambassador Applications approval
 - [x] Bible Inventory tracker
 
+### Security
+- [x] Bot protection (honeypot) on all public forms:
+  - [x] Contact form
+  - [x] Free Bible request
+  - [x] Ambassador application
+  - [x] Ministry submission
+  - [x] Event submission
+  - [x] Interest form
+
 ### UI/UX
-- [x] Favicon HTML tags added (need image files saved)
+- [x] Favicon HTML tags added (images saved to public/)
 - [x] Meta description for SEO
 
 ---

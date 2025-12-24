@@ -4,9 +4,12 @@ import { Header } from '../components/layout/Header';
 import { Footer } from '../components/layout/Footer';
 import { DecorativeRectangle } from '../components/shared/DecorativeRectangles';
 import { BlobButton } from '../components/shared/BlobButton';
+import { supabase } from '../lib/supabase';
 
 export function ContactPage() {
   const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -14,9 +17,38 @@ export function ContactPage() {
     message: '',
   });
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSubmitted(true);
+    setSubmitting(true);
+    setError(null);
+
+    try {
+      const { error: insertError } = await supabase
+        .from('contact_submissions')
+        .insert([
+          {
+            name: formData.name,
+            email: formData.email,
+            subject: formData.subject,
+            message: formData.message,
+            type: 'general',
+            status: 'unread',
+          },
+        ]);
+
+      if (insertError) {
+        throw insertError;
+      }
+
+      // TODO: Send notification to admin
+
+      setSubmitted(true);
+    } catch (err) {
+      console.error('Error submitting contact form:', err);
+      setError('Something went wrong. Please try emailing us directly at purdueforchrist@gmail.com');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -164,9 +196,15 @@ export function ContactPage() {
                         />
                       </div>
 
+                      {error && (
+                        <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl">
+                          {error}
+                        </div>
+                      )}
+
                       <div className="pt-4">
-                        <BlobButton type="submit" size="lg" className="w-full md:w-auto">
-                          Send Message
+                        <BlobButton type="submit" size="lg" className="w-full md:w-auto" disabled={submitting}>
+                          {submitting ? 'Sending...' : 'Send Message'}
                         </BlobButton>
                       </div>
                     </form>

@@ -4,12 +4,15 @@ import { Header } from '../components/layout/Header';
 import { Footer } from '../components/layout/Footer';
 import { DecorativeRectangle } from '../components/shared/DecorativeRectangles';
 import { BlobButton } from '../components/shared/BlobButton';
+import { supabase } from '../lib/supabase';
 
 const CATEGORIES = ['Worship', 'Bible Study', 'Fellowship', 'Service', 'Housing', 'Other'];
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
 export function SubmitMinistryPage() {
   const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [formData, setFormData] = useState({
     ministryName: '',
     category: '',
@@ -32,9 +35,56 @@ export function SubmitMinistryPage() {
   const [isDragging, setIsDragging] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSubmitted(true);
+    setSubmitting(true);
+    setError(null);
+
+    try {
+      // Determine type (ministry or church) from URL or default to ministry
+      const isChurch = window.location.pathname.includes('church');
+      const meetingLocation = formData.room
+        ? `${formData.address}, ${formData.room}`
+        : formData.address;
+
+      const campusGroups = formData.smallGroups === 'other'
+        ? [formData.smallGroupsOther]
+        : formData.smallGroups ? [formData.smallGroups] : [];
+
+      const { error: insertError } = await supabase
+        .from('ministry_submissions')
+        .insert([
+          {
+            ministry_name: formData.ministryName,
+            type: isChurch ? 'church' : 'ministry',
+            description: formData.description,
+            meeting_time: `${formData.meetingDay} ${formData.meetingTime}`,
+            meeting_location: meetingLocation,
+            website: formData.websiteUrl || null,
+            instagram: formData.instagram || null,
+            contact_name: formData.submitterName,
+            contact_email: formData.submitterEmail || formData.contactEmail,
+            contact_phone: null,
+            campus_groups: campusGroups.length > 0 ? campusGroups : null,
+            status: 'pending',
+          },
+        ]);
+
+      if (insertError) {
+        throw insertError;
+      }
+
+      // TODO: Handle picture upload to storage
+      // TODO: Send notification to admin
+      // TODO: If interested in ambassador, add to ambassador applications
+
+      setSubmitted(true);
+    } catch (err) {
+      console.error('Error submitting ministry:', err);
+      setError('Something went wrong. Please try again or contact us directly.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
@@ -481,10 +531,17 @@ export function SubmitMinistryPage() {
                 </div>
               </div>
 
+              {/* Error Display */}
+              {error && (
+                <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl">
+                  {error}
+                </div>
+              )}
+
               {/* Submit */}
               <div className="pt-8 flex flex-col items-center gap-4">
-                <BlobButton type="submit" size="lg" className="w-full md:w-auto min-w-[280px]">
-                  Submit Ministry
+                <BlobButton type="submit" size="lg" className="w-full md:w-auto min-w-[280px]" disabled={submitting}>
+                  {submitting ? 'Submitting...' : 'Submit Ministry'}
                 </BlobButton>
                 <p className="text-gray-500 text-sm">We'll review and reach out if needed.</p>
               </div>

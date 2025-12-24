@@ -105,6 +105,59 @@ const BLOB_SHAPES = [
   '225px 25px 235px 35px / 35px 245px 25px 215px',
 ];
 
+// Simple Levenshtein distance for autocorrect
+function levenshteinDistance(a: string, b: string): number {
+  const matrix: number[][] = [];
+
+  for (let i = 0; i <= b.length; i++) {
+    matrix[i] = [i];
+  }
+  for (let j = 0; j <= a.length; j++) {
+    matrix[0][j] = j;
+  }
+
+  for (let i = 1; i <= b.length; i++) {
+    for (let j = 1; j <= a.length; j++) {
+      if (b.charAt(i - 1) === a.charAt(j - 1)) {
+        matrix[i][j] = matrix[i - 1][j - 1];
+      } else {
+        matrix[i][j] = Math.min(
+          matrix[i - 1][j - 1] + 1,
+          matrix[i][j - 1] + 1,
+          matrix[i - 1][j] + 1
+        );
+      }
+    }
+  }
+
+  return matrix[b.length][a.length];
+}
+
+// Find closest match for autocorrect suggestion
+function findClosestMatch(query: string, ministries: Ministry[]): string | null {
+  if (!query || query.length < 3) return null;
+
+  const lowercaseQuery = query.toLowerCase();
+  let closestMatch = '';
+  let minDistance = Infinity;
+
+  ministries.forEach(m => {
+    const ministryName = m.name.toLowerCase();
+    const distance = levenshteinDistance(lowercaseQuery, ministryName);
+
+    // Only suggest if distance is reasonable (within 3 edits for longer words)
+    if (distance < minDistance && distance <= Math.max(2, query.length / 3)) {
+      minDistance = distance;
+      closestMatch = m.name;
+    }
+  });
+
+  // Only return a suggestion if it's not the same as query and we found something close
+  return minDistance < Infinity && closestMatch.toLowerCase() !== lowercaseQuery
+    ? closestMatch
+    : null;
+}
+
 export function MinistriesPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const isChurchView = searchParams.get('view') === 'churches';
@@ -124,6 +177,17 @@ export function MinistriesPage() {
       return matchesType && matchesCategory && matchesSearch;
     });
   }, [isChurchView, activeCategory, searchQuery]);
+
+  // Get autocorrect suggestion
+  const suggestion = useMemo(() => {
+    if (searchQuery && filteredMinistries.length === 0) {
+      const allOfType = MINISTRIES.filter(m =>
+        isChurchView ? m.type === 'church' : m.type === 'ministry'
+      );
+      return findClosestMatch(searchQuery, allOfType);
+    }
+    return null;
+  }, [searchQuery, filteredMinistries.length, isChurchView]);
 
   const toggleView = () => {
     if (isChurchView) {
@@ -306,9 +370,22 @@ export function MinistriesPage() {
                   <h3 className="text-2xl font-heading font-bold text-gray-900 mb-2">
                     No {isChurchView ? 'churches' : 'ministries'} found
                   </h3>
-                  <p className="text-gray-500 mb-8">
-                    Try adjusting your search or filters.
-                  </p>
+                  {suggestion ? (
+                    <p className="text-gray-600 mb-8">
+                      Did you mean{' '}
+                      <button
+                        onClick={() => setSearchQuery(suggestion)}
+                        className="text-gold font-bold hover:underline"
+                      >
+                        {suggestion}
+                      </button>
+                      ?
+                    </p>
+                  ) : (
+                    <p className="text-gray-500 mb-8">
+                      Try adjusting your search or filters.
+                    </p>
+                  )}
                   <BlobButton onClick={() => { setActiveCategory('All'); setSearchQuery(''); }}>
                     Clear Filters
                   </BlobButton>

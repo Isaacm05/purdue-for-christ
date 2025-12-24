@@ -11,6 +11,8 @@ interface BlobButtonProps {
   className?: string;
   type?: 'button' | 'submit';
   disabled?: boolean;
+  target?: string;
+  rel?: string;
 }
 
 export function BlobButton({
@@ -23,6 +25,8 @@ export function BlobButton({
   className = '',
   type = 'button',
   disabled = false,
+  target,
+  rel,
 }: BlobButtonProps) {
   const baseStyles = 'inline-flex items-center justify-center font-heading font-bold uppercase tracking-wide transition-all duration-300 blob-button';
   
@@ -50,7 +54,12 @@ export function BlobButton({
 
   if (href) {
     return (
-      <a href={href} className={combinedStyles} target="_blank" rel="noopener noreferrer">
+      <a
+        href={href}
+        className={combinedStyles}
+        target={target || "_blank"}
+        rel={rel || "noopener noreferrer"}
+      >
         {children}
       </a>
     );

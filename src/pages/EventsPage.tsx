@@ -14,18 +14,20 @@ interface Event {
   time: string;
   location: string;
   description: string;
+  website?: string;
+  ministryId?: string;
 }
 
 const events: Event[] = [
-  { id: 1, title: 'Weekly Worship Night', ministry: 'P4C Collective', date: new Date(2025, 0, 22), time: '7:00 PM', location: 'Stewart Center 302', description: 'Join us for worship and fellowship with students from across campus. All are welcome to this time of praise and community.' },
-  { id: 2, title: 'Prayer Walk', ministry: 'Campus House', date: new Date(2025, 0, 25), time: '8:00 AM', location: 'Engineering Fountain', description: 'Walking the campus to pray for students, faculty, and the university. Meet at the fountain and we\'ll walk together.' },
-  { id: 3, title: 'Community Dinner', ministry: 'Cru', date: new Date(2025, 0, 27), time: '6:30 PM', location: 'PMU Ballrooms', description: 'Free dinner and community building. Open to everyone! Great opportunity to meet new people and enjoy a meal together.' },
-  { id: 4, title: 'Bible Study Kickoff', ministry: 'Navigators', date: new Date(2025, 1, 1), time: '8:00 PM', location: 'WALC 1018', description: 'Starting a new study through the book of Romans. All are welcome, no prior Bible knowledge needed.' },
-  { id: 5, title: 'Service Saturday', ministry: 'P4C Collective', date: new Date(2025, 1, 8), time: '9:00 AM', location: 'Meet at PMU', description: 'Serving the Lafayette community together. Lunch provided. We\'ll be working with local nonprofits on various projects.' },
-  { id: 6, title: 'Worship & Prayer', ministry: 'BCM', date: new Date(2025, 1, 12), time: '7:30 PM', location: 'BCM House', description: 'An evening dedicated to worship and intercession for campus. Come expecting God to move!' },
-  { id: 7, title: 'YHWH Night', ministry: 'P4C Collective', date: new Date(2025, 1, 15), time: '7:00 PM', location: 'Elliott Hall of Music', description: 'Join hundreds of students from across campus ministries for a powerful night of unified worship. This semester\'s YHWH Night will feature worship teams from multiple ministries coming together to lead us in praise.' },
-  { id: 8, title: 'Small Group Leaders Training', ministry: 'RUF', date: new Date(2025, 1, 18), time: '6:00 PM', location: 'RUF House', description: 'Training session for current and prospective small group leaders. Learn best practices for facilitating discussions and shepherding your group.' },
-  { id: 9, title: 'Outreach Day', ministry: 'InterVarsity', date: new Date(2025, 1, 22), time: '2:00 PM', location: 'Memorial Mall', description: 'Join us as we share the Gospel with students on campus. Training provided beforehand for those who want it.' },
+  { id: 1, title: 'Weekly Worship Night', ministry: 'P4C Collective', date: new Date(2025, 0, 22), time: '7:00 PM', location: 'Stewart Center 302', description: 'Join us for worship and fellowship with students from across campus. All are welcome to this time of praise and community.', website: 'https://purdueforchrist.org' },
+  { id: 2, title: 'Prayer Walk', ministry: 'Campus House', date: new Date(2025, 0, 25), time: '8:00 AM', location: 'Engineering Fountain', description: 'Walking the campus to pray for students, faculty, and the university. Meet at the fountain and we\'ll walk together.', ministryId: 'campus-house' },
+  { id: 3, title: 'Community Dinner', ministry: 'Cru', date: new Date(2025, 0, 27), time: '6:30 PM', location: 'PMU Ballrooms', description: 'Free dinner and community building. Open to everyone! Great opportunity to meet new people and enjoy a meal together.', ministryId: 'cru' },
+  { id: 4, title: 'Bible Study Kickoff', ministry: 'Navigators', date: new Date(2025, 1, 1), time: '8:00 PM', location: 'WALC 1018', description: 'Starting a new study through the book of Romans. All are welcome, no prior Bible knowledge needed.', ministryId: 'navigators' },
+  { id: 5, title: 'Service Saturday', ministry: 'P4C Collective', date: new Date(2025, 1, 8), time: '9:00 AM', location: 'Meet at PMU', description: 'Serving the Lafayette community together. Lunch provided. We\'ll be working with local nonprofits on various projects.', website: 'https://purdueforchrist.org/events/service-saturday' },
+  { id: 6, title: 'Worship & Prayer', ministry: 'BCM', date: new Date(2025, 1, 12), time: '7:30 PM', location: 'BCM House', description: 'An evening dedicated to worship and intercession for campus. Come expecting God to move!', ministryId: 'bcm' },
+  { id: 7, title: 'YHWH Night', ministry: 'P4C Collective', date: new Date(2025, 1, 15), time: '7:00 PM', location: 'Elliott Hall of Music', description: 'Join hundreds of students from across campus ministries for a powerful night of unified worship. This semester\'s YHWH Night will feature worship teams from multiple ministries coming together to lead us in praise.', website: 'https://purdueforchrist.org/yhwh-night' },
+  { id: 8, title: 'Small Group Leaders Training', ministry: 'RUF', date: new Date(2025, 1, 18), time: '6:00 PM', location: 'RUF House', description: 'Training session for current and prospective small group leaders. Learn best practices for facilitating discussions and shepherding your group.', ministryId: 'ruf' },
+  { id: 9, title: 'Outreach Day', ministry: 'Other', date: new Date(2025, 1, 22), time: '2:00 PM', location: 'Memorial Mall', description: 'Join us as we share the Gospel with students on campus. Training provided beforehand for those who want it.' },
 ];
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -316,10 +318,21 @@ export function EventsPage() {
                     <span>{selectedEvent.location}</span>
                   </div>
                 </div>
-                
-                <BlobButton onClick={() => setSelectedEvent(null)} className="w-full">
-                  Close
-                </BlobButton>
+
+                <div className="flex gap-3">
+                  {selectedEvent.website ? (
+                    <BlobButton href={selectedEvent.website} target="_blank" rel="noopener noreferrer" className="flex-1">
+                      Event Website
+                    </BlobButton>
+                  ) : selectedEvent.ministryId && selectedEvent.ministry !== 'Other' ? (
+                    <BlobButton to={`/ministries?id=${selectedEvent.ministryId}`} className="flex-1">
+                      View Ministry
+                    </BlobButton>
+                  ) : null}
+                  <BlobButton onClick={() => setSelectedEvent(null)} variant="outline" className={selectedEvent.website || (selectedEvent.ministryId && selectedEvent.ministry !== 'Other') ? 'flex-1' : 'w-full'}>
+                    Close
+                  </BlobButton>
+                </div>
               </div>
             </motion.div>
           </motion.div>

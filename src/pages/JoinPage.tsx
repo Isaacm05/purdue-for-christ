@@ -6,6 +6,12 @@ import { DecorativeRectangle } from '../components/shared/DecorativeRectangles';
 import { BrushStrokeText } from '../components/shared/BrushStrokeText';
 import { BlobButton } from '../components/shared/BlobButton';
 
+const BLOB_SHAPES = [
+  '235px 25px 215px 35px / 25px 215px 35px 245px',
+  '35px 215px 25px 225px / 215px 35px 225px 25px',
+  '215px 35px 205px 45px / 45px 205px 35px 215px',
+];
+
 const ministryAmbassadors = [
   { ministry: 'Acts2Fellowship', names: ['Ethan Portscheller'] },
   { ministry: 'Beta Upsilon Chi', names: ['Mitchell Carpenter'] },
@@ -67,46 +73,55 @@ export function JoinPage() {
         {/* The Meetings */}
         <section className="bg-gray-200 py-20 px-6 md:px-12">
           <div className="max-w-7xl mx-auto">
-            <h2 className="font-heading font-bold text-3xl md:text-4xl text-gray-900 mb-8 text-center">
+            <h2 className="font-heading font-bold text-3xl md:text-4xl text-gray-900 mb-12 text-center">
               The Meetings
             </h2>
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-              {/* General Meeting Details */}
-              <div className="bg-white p-8 rounded-2xl shadow-sm">
-                <h3 className="font-heading font-bold text-2xl text-gray-900 mb-6">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-center">
+              {/* Meeting Details */}
+              <div className="relative bg-gold/20 p-8 md:p-12 shadow-lg" style={{ borderRadius: BLOB_SHAPES[0] }}>
+                <h3 className="font-heading font-bold text-2xl md:text-3xl text-gray-900 mb-8">
                   General Meeting Details
                 </h3>
-                <div className="space-y-4">
+                <div className="space-y-6">
                   <div className="flex items-start gap-4">
-                    <Calendar className="w-6 h-6 text-gold mt-1 flex-shrink-0" />
-                    <div>
+                    <div className="w-12 h-12 bg-gold rounded-full flex items-center justify-center shrink-0">
+                      <Calendar className="w-6 h-6 text-white" />
+                    </div>
+                    <div className="flex-1">
                       <p className="font-heading font-bold text-lg text-gray-900 mb-1">When</p>
-                      <p className="text-gray-700">The First Saturday of Every Month</p>
+                      <p className="text-gray-700 text-base">The First Saturday of Every Month</p>
                     </div>
                   </div>
                   <div className="flex items-start gap-4">
-                    <Clock className="w-6 h-6 text-gold mt-1 flex-shrink-0" />
-                    <div>
+                    <div className="w-12 h-12 bg-gold rounded-full flex items-center justify-center shrink-0">
+                      <Clock className="w-6 h-6 text-white" />
+                    </div>
+                    <div className="flex-1">
                       <p className="font-heading font-bold text-lg text-gray-900 mb-1">Time</p>
-                      <p className="text-gray-700">11:00am - 12:30pm</p>
+                      <p className="text-gray-700 text-base">11:00am - 12:30pm</p>
                     </div>
                   </div>
                   <div className="flex items-start gap-4">
-                    <MapPin className="w-6 h-6 text-gold mt-1 flex-shrink-0" />
-                    <div>
+                    <div className="w-12 h-12 bg-gold rounded-full flex items-center justify-center shrink-0">
+                      <MapPin className="w-6 h-6 text-white" />
+                    </div>
+                    <div className="flex-1">
                       <p className="font-heading font-bold text-lg text-gray-900 mb-1">Location</p>
-                      <p className="text-gray-700">Joshua House Third Floor: 24 N Russell St, West Lafayette, IN</p>
+                      <p className="text-gray-700 text-base">Joshua House Third Floor: 24 N Russell St, West Lafayette, IN</p>
                     </div>
                   </div>
                 </div>
               </div>
-              {/* Image */}
-              <div className="relative rounded-2xl shadow-lg overflow-hidden flex items-center">
-                <img 
-                  src="/meetings-image.jpg" 
-                  alt="P4C Meeting" 
-                  className="w-full max-h-[280px] object-cover"
-                />
+
+              {/* Image with blob frame */}
+              <div className="relative">
+                <div className="relative overflow-hidden shadow-2xl border-4 border-gold" style={{ borderRadius: BLOB_SHAPES[1] }}>
+                  <img
+                    src="/meetings-image.jpg"
+                    alt="P4C Meeting"
+                    className="w-full h-auto max-h-[400px] object-cover"
+                  />
+                </div>
               </div>
             </div>
           </div>

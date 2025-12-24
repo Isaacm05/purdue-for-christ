@@ -16,6 +16,7 @@ import { SubmitMinistryPage } from './pages/SubmitMinistryPage';
 import { SubmitEventPage } from './pages/SubmitEventPage';
 import { StatementOfFaithPage } from './pages/StatementOfFaithPage';
 import { FreeBiblePage } from './pages/FreeBiblePage';
+import { AmbassadorApplicationPage } from './pages/AmbassadorApplicationPage';
 
 function App() {
   return (
@@ -39,6 +40,7 @@ function App() {
         <Route path="/submit-ministry" element={<SubmitMinistryPage />} />
         <Route path="/submit-church" element={<SubmitMinistryPage />} /> {/* Reuse for churches */}
         <Route path="/submit-event" element={<SubmitEventPage />} />
+        <Route path="/be-an-ambassador" element={<AmbassadorApplicationPage />} />
         
         {/* Fallback - redirect to home */}
         <Route path="*" element={<HomePage />} />

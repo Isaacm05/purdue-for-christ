@@ -26,9 +26,9 @@ const upcomingEvents = [
 ];
 
 const resources = [
-  { title: 'Resources ', desc: 'Find community and relationship building resources.' },
-  { title: 'Ministry Directory', desc: 'Explore Christian ministries serving Purdue students.' },
-  { title: 'Event Calendar', desc: 'Stay connected with upcoming events across campus ministries.' },
+  { title: 'Resources', desc: 'Find community and relationship building resources.', link: '/resources' },
+  { title: 'Ministry Directory', desc: 'Explore Christian ministries serving Purdue students.', link: '/ministries' },
+  { title: 'Event Calendar', desc: 'Stay connected with upcoming events across campus ministries.', link: '/events' },
 ];
 
 export function HomePage() {
@@ -253,7 +253,7 @@ export function HomePage() {
               {resources.map((res, idx) => (
                 <Link
                   key={idx}
-                  to="/resources"
+                  to={res.link}
                   className="group relative p-6 md:p-8 min-h-[160px] animate-fade-in-up"
                   style={{ animationDelay: `${idx * 0.15}s` }}
                 >

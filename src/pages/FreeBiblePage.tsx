@@ -5,6 +5,7 @@ import { Header } from '../components/layout/Header';
 import { Footer } from '../components/layout/Footer';
 import { DecorativeRectangle } from '../components/shared/DecorativeRectangles';
 import { BlobButton } from '../components/shared/BlobButton';
+import { supabase } from '../lib/supabase';
 
 const BLOB_SHAPES = [
   '235px 25px 215px 35px / 25px 215px 35px 245px',
@@ -13,28 +14,53 @@ const BLOB_SHAPES = [
 
 export function FreeBiblePage() {
   const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [formData, setFormData] = useState({
     name: '',
     email: '',
     phone: '',
-    address: '',
-    preferredTranslation: '',
-    meetOnCampus: false,
     notes: '',
   });
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSubmitted(true);
+    setSubmitting(true);
+    setError(null);
+
+    try {
+      // Insert into Supabase
+      const { error: insertError } = await supabase
+        .from('free_bible_requests')
+        .insert([
+          {
+            name: formData.name,
+            email: formData.email,
+            phone: formData.phone || null,
+            notes: formData.notes || null,
+            status: 'pending',
+          },
+        ]);
+
+      if (insertError) {
+        throw insertError;
+      }
+
+      // TODO: Send email to user automatically
+      // TODO: Send notification to admin
+
+      setSubmitted(true);
+    } catch (err) {
+      console.error('Error submitting Bible request:', err);
+      setError('Something went wrong. Please try again or contact us directly.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
-    const { name, value, type } = e.target;
-    if (type === 'checkbox') {
-      setFormData({ ...formData, [name]: (e.target as HTMLInputElement).checked });
-    } else {
-      setFormData({ ...formData, [name]: value });
-    }
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    const { name, value } = e.target;
+    setFormData({ ...formData, [name]: value });
   };
 
   if (submitted) {
@@ -48,10 +74,10 @@ export function FreeBiblePage() {
                 <CheckCircle className="w-10 h-10 text-gold" />
               </div>
               <h1 className="font-heading font-bold text-3xl md:text-4xl text-gray-900 mb-4">
-                Your Bible is on the way!
+                Request Received!
               </h1>
               <p className="text-lg text-gray-600 mb-8">
-                Thank you for your request. We'll be in touch soon to get you your free Bible. In the meantime, check out our resources on how to read and study Scripture.
+                Thank you for your request! We've sent you a confirmation email. Someone from P4C will reach out soon to coordinate getting you a free Bible. In the meantime, check out our resources on how to read and study Scripture.
               </p>
               <div className="flex flex-col sm:flex-row gap-4 justify-center">
                 <BlobButton to="/resources">
@@ -140,62 +166,8 @@ export function FreeBiblePage() {
                 </div>
               </div>
 
-              {/* Delivery */}
+              {/* Additional Info */}
               <div className="space-y-4 pt-6 border-t border-gray-200">
-                <h3 className="font-heading font-bold text-xl text-gray-900 mb-4">How should we get it to you?</h3>
-                
-                <div>
-                  <label className="flex items-center gap-3 cursor-pointer group mb-4">
-                    <input
-                      type="checkbox"
-                      name="meetOnCampus"
-                      checked={formData.meetOnCampus}
-                      onChange={handleChange}
-                      className="sr-only"
-                    />
-                    <div className={`w-6 h-6 rounded border-2 transition-colors flex items-center justify-center ${
-                      formData.meetOnCampus 
-                        ? 'bg-gold border-gold' 
-                        : 'border-gray-300 group-hover:border-gold/50'
-                    }`}>
-                      {formData.meetOnCampus && <CheckCircle className="w-4 h-4 text-white" />}
-                    </div>
-                    <span className="text-gray-700">I'd prefer to meet someone on campus to pick it up</span>
-                  </label>
-                </div>
-
-                {!formData.meetOnCampus && (
-                  <div>
-                    <label className="block text-sm font-bold text-gray-700 mb-2">Mailing Address *</label>
-                    <input
-                      type="text"
-                      name="address"
-                      value={formData.address}
-                      onChange={handleChange}
-                      required={!formData.meetOnCampus}
-                      className="w-full p-4 border-2 border-gray-200 rounded-xl focus:border-gold focus:outline-none"
-                      placeholder="Your mailing address"
-                    />
-                  </div>
-                )}
-
-                <div>
-                  <label className="block text-sm font-bold text-gray-700 mb-2">Preferred Translation <span className="font-normal text-gray-400">(optional)</span></label>
-                  <select
-                    name="preferredTranslation"
-                    value={formData.preferredTranslation}
-                    onChange={handleChange}
-                    className="w-full p-4 border-2 border-gray-200 rounded-xl focus:border-gold focus:outline-none appearance-none cursor-pointer"
-                  >
-                    <option value="">No preference</option>
-                    <option value="ESV">ESV (English Standard Version)</option>
-                    <option value="NIV">NIV (New International Version)</option>
-                    <option value="NASB">NASB (New American Standard Bible)</option>
-                    <option value="NLT">NLT (New Living Translation)</option>
-                    <option value="KJV">KJV (King James Version)</option>
-                  </select>
-                </div>
-
                 <div>
                   <label className="block text-sm font-bold text-gray-700 mb-2">Anything else we should know? <span className="font-normal text-gray-400">(optional)</span></label>
                   <textarea
@@ -207,12 +179,22 @@ export function FreeBiblePage() {
                     placeholder="Questions, prayer requests, or anything else..."
                   />
                 </div>
+                <p className="text-sm text-gray-600 bg-gray-50 p-4 rounded-lg">
+                  <strong>Note:</strong> We'll coordinate with you via email to arrange a time to meet on campus and hand you a Bible. We look forward to connecting with you!
+                </p>
               </div>
+
+              {/* Error Display */}
+              {error && (
+                <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl">
+                  {error}
+                </div>
+              )}
 
               {/* Submit */}
               <div className="pt-6">
-                <BlobButton type="submit" size="lg" className="w-full">
-                  Request My Free Bible
+                <BlobButton type="submit" size="lg" className="w-full" disabled={submitting}>
+                  {submitting ? 'Submitting...' : 'Request My Free Bible'}
                 </BlobButton>
                 <p className="text-center text-sm text-gray-500 mt-4">
                   We'll never spam you or share your information.

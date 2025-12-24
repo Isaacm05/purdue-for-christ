@@ -79,19 +79,21 @@ export function StatementOfFaithPage() {
         {/* Preamble */}
         <section className="bg-gray-100 py-16 px-6">
           <div className="max-w-3xl mx-auto">
-            <div className="bg-white p-8 md:p-10 rounded-2xl shadow-sm">
-              <div className="flex items-center gap-3 mb-6">
-                <div className="w-10 h-10 bg-gold/20 rounded-full flex items-center justify-center">
-                  <BookOpen className="w-5 h-5 text-gold" />
-                </div>
-                <h2 className="font-heading font-bold text-xl text-gray-900">Preamble</h2>
+            <div className="relative bg-white p-8 md:p-12 shadow-lg" style={{ borderRadius: BLOB_SHAPES[0] }}>
+              <div className="mb-6">
+                <h2 className="font-heading font-bold text-2xl md:text-3xl text-gold mb-2">Preamble</h2>
               </div>
-              <p className="text-gray-700 leading-relaxed mb-4">
-                We the Church, in order to more perfectly serve God in unity and pursue The Great Commission, building upon the only foundation already laid, Jesus Christ, do establish this Faith Statement of Purdue for Christ.
-              </p>
-              <p className="text-gray-700 leading-relaxed">
-                We affirm Jesus is the way, the truth, and the light and that no one comes to the Father except through Him (John 14:6). Jesus is the head of the Church. Our love for Him fuels our commitment to advance Christ's cause as we unite to exalt, seek and make Him known (Eph. 1:22-23). We will love and value each other as Jesus would, live with biblical integrity, and rely totally on God's guidance and strength as He transforms us and our campus.
-              </p>
+              <div className="space-y-6 text-gray-700 text-base md:text-lg leading-relaxed">
+                <p>
+                  We the Church, in order to more perfectly serve God in unity and pursue The Great Commission, building upon the only foundation already laid, Jesus Christ, do establish this Faith Statement of Purdue for Christ.
+                </p>
+                <p>
+                  We affirm Jesus is the way, the truth, and the light and that no one comes to the Father except through Him (John 14:6). Jesus is the head of the Church. Our love for Him fuels our commitment to advance Christ's cause as we unite to exalt, seek and make Him known (Eph. 1:22-23).
+                </p>
+                <p>
+                  We will love and value each other as Jesus would, live with biblical integrity, and rely totally on God's guidance and strength as He transforms us and our campus.
+                </p>
+              </div>
             </div>
           </div>
         </section>

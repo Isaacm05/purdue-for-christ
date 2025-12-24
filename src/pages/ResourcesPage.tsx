@@ -1,9 +1,11 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { BookOpen, Users, Library, Shield, ExternalLink, ChevronRight, Heart, Home, Book, MessageCircle, ArrowRight, FileText } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
+import { motion, AnimatePresence } from 'framer-motion';
 import { Header } from '../components/layout/Header';
 import { Footer } from '../components/layout/Footer';
 import { DecorativeRectangle } from '../components/shared/DecorativeRectangles';
+import { BrushStrokeText } from '../components/shared/BrushStrokeText';
 import { BlobButton } from '../components/shared/BlobButton';
 
 const BLOB_SHAPES = [
@@ -120,8 +122,30 @@ const resourceCategories = [
 ];
 
 export function ResourcesPage() {
-  const [activeCategory, setActiveCategory] = useState('gospel');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [activeCategory, setActiveCategory] = useState(searchParams.get('tab') || 'gospel');
   const [expandedLibraryCategory, setExpandedLibraryCategory] = useState<string | null>('study-tools');
+
+  // Update URL when tab changes and scroll to navigation section
+  const handleCategoryChange = (categoryId: string) => {
+    setActiveCategory(categoryId);
+    setSearchParams({ tab: categoryId });
+    // Scroll to the Bible banner section (sticks the nav bar right below it)
+    const bibleBanner = document.getElementById('bible-banner');
+    if (bibleBanner) {
+      const headerHeight = window.innerWidth >= 768 ? 80 : 64; // md breakpoint for header
+      const bannerTop = bibleBanner.offsetTop - headerHeight;
+      window.scrollTo({ top: bannerTop, behavior: 'smooth' });
+    }
+  };
+
+  // Update active category when URL changes (back/forward button)
+  useEffect(() => {
+    const tabFromUrl = searchParams.get('tab');
+    if (tabFromUrl && tabFromUrl !== activeCategory) {
+      setActiveCategory(tabFromUrl);
+    }
+  }, [searchParams]);
 
   const renderContent = () => {
     switch (activeCategory) {
@@ -130,10 +154,10 @@ export function ResourcesPage() {
           <div className="max-w-4xl mx-auto">
             <div className="text-center mb-12">
               <h2 className="font-heading text-4xl md:text-5xl font-bold text-gray-900 mb-4">
-                The <span className="text-gold">Gospel</span>
+                The <BrushStrokeText variant={1}>Gospel</BrushStrokeText>
               </h2>
               <p className="text-lg text-gray-600 italic max-w-3xl mx-auto">
-                "For it is by grace you have been saved, through faith—and this is not from yourselves, it is the gift of God—not by works, so that no one can boast."
+                "For it is by <BrushStrokeText variant={2}>grace</BrushStrokeText> you have been saved, through <BrushStrokeText variant={3}>faith</BrushStrokeText>—and this is not from yourselves, it is the gift of God—not by works, so that no one can boast."
               </p>
               <p className="text-sm text-gold font-bold mt-2">— Ephesians 2:8-9</p>
             </div>
@@ -185,10 +209,10 @@ export function ResourcesPage() {
           <div className="max-w-4xl mx-auto">
             <div className="text-center mb-12">
               <h2 className="font-heading text-4xl font-bold text-gray-900 mb-4">
-                How to Read the Bible
+                How to Read the <BrushStrokeText variant={1}>Bible</BrushStrokeText>
               </h2>
               <p className="text-lg text-gray-600 max-w-2xl mx-auto">
-                The Bible can feel overwhelming at first. Here's how to get started.
+                The Bible can feel overwhelming at first. Here's how to <BrushStrokeText variant={2}>get started</BrushStrokeText>.
               </p>
             </div>
 
@@ -357,10 +381,10 @@ export function ResourcesPage() {
           <div className="max-w-4xl mx-auto">
             <div className="text-center mb-12">
               <h2 className="font-heading text-4xl font-bold text-gray-900 mb-4">
-                Armored: Accountability Group Template
+                Armored: <BrushStrokeText variant={1}>Accountability</BrushStrokeText> Group Template
               </h2>
               <p className="text-lg text-gray-600 max-w-2xl mx-auto">
-                A framework for building authentic accountability with brothers and sisters in Christ.
+                A framework for building <BrushStrokeText variant={2}>authentic accountability</BrushStrokeText> with brothers and sisters in Christ.
               </p>
             </div>
 
@@ -803,6 +827,7 @@ export function ResourcesPage() {
         <section className="relative bg-white py-16 md:py-24 overflow-hidden">
           <DecorativeRectangle top="64px" right="96px" width={96} height={96} rotation={12} />
           <DecorativeRectangle bottom="40px" left="80px" width={80} height={80} rotation={-6} opacity={0.15} />
+          <DecorativeRectangle top="40%" left="10%" width={64} height={64} rotation={45} opacity={0.1} />
 
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center">
             <h1 className="text-5xl md:text-7xl font-heading font-bold tracking-tight mb-6 text-gray-900">
@@ -815,9 +840,9 @@ export function ResourcesPage() {
         </section>
 
         {/* Free Bible Banner */}
-        <section className="bg-gold py-4 px-6">
+        <section id="bible-banner" className="bg-gold py-4 px-6 sticky top-16 md:top-20 z-40">
           <div className="max-w-7xl mx-auto">
-            <Link 
+            <Link
               to="/free-bible"
               className="flex items-center justify-center gap-3 text-black hover:opacity-90 transition-opacity"
             >
@@ -829,7 +854,7 @@ export function ResourcesPage() {
         </section>
 
         {/* Category Navigation - Improved */}
-        <section className="bg-white py-6 px-4 sticky top-16 md:top-20 z-40 border-b border-gray-200 shadow-sm">
+        <section className="bg-white py-6 px-4 sticky top-[calc(4rem+2.5rem)] md:top-[calc(5rem+2.5rem)] z-30 border-b border-gray-200 shadow-sm">
           <div className="max-w-7xl mx-auto">
             <div className="flex overflow-x-auto gap-2 pb-2 -mb-2 scrollbar-hide">
               {categories.map((cat) => {
@@ -837,7 +862,7 @@ export function ResourcesPage() {
                 return (
                   <button
                     key={cat.id}
-                    onClick={() => setActiveCategory(cat.id)}
+                    onClick={() => handleCategoryChange(cat.id)}
                     className={`flex items-center gap-2 px-4 py-2.5 rounded-full font-heading text-sm font-bold whitespace-nowrap transition-all duration-300 ${
                       activeCategory === cat.id
                         ? 'bg-gold text-black shadow-md'
@@ -855,8 +880,20 @@ export function ResourcesPage() {
         </section>
 
         {/* Content */}
-        <section id={activeCategory} className="bg-gray-100 py-16 px-6">
-          {renderContent()}
+        <section id="resource-content" className="bg-gray-100 py-16 px-6 relative overflow-hidden">
+          <DecorativeRectangle top="100px" right="5%" width={80} height={80} rotation={-15} opacity={0.1} />
+          <DecorativeRectangle bottom="100px" left="8%" width={96} height={96} rotation={20} opacity={0.08} />
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={activeCategory}
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -20 }}
+              transition={{ duration: 0.3 }}
+            >
+              {renderContent()}
+            </motion.div>
+          </AnimatePresence>
         </section>
 
         {/* Suggest Resource CTA */}

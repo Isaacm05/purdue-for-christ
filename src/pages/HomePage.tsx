@@ -6,6 +6,7 @@ import { Footer } from '../components/layout/Footer';
 import { DecorativeRectangles, DecorativeRectangle } from '../components/shared/DecorativeRectangles';
 import { BrushStrokeText } from '../components/shared/BrushStrokeText';
 import { BlobButton } from '../components/shared/BlobButton';
+import { supabase } from '../lib/supabase';
 
 const BLOB_SHAPES = [
   '235px 25px 215px 35px / 25px 215px 35px 245px',
@@ -19,11 +20,14 @@ const values = [
   { title: 'Kingdom Impact', desc: "Seeing God move powerfully across Purdue's campus through collective action." },
 ];
 
-const upcomingEvents = [
-  { id: 1, title: 'Weekly Worship Night', ministry: 'P4C Collective', month: 'JAN', day: '15', time: '7:00 PM', location: 'Stewart Center 302' },
-  { id: 2, title: 'Prayer Walk', ministry: 'Campus House', month: 'JAN', day: '18', time: '8:00 AM', location: 'Engineering Fountain' },
-  { id: 3, title: 'Community Dinner', ministry: 'Cru', month: 'JAN', day: '20', time: '6:30 PM', location: 'PMU Ballrooms' },
-];
+interface Event {
+  id: string;
+  title: string;
+  ministry?: string;
+  date: string;
+  time?: string;
+  location?: string;
+}
 
 const resources = [
   { title: 'Resources', desc: 'Find community and relationship building resources.', link: '/resources' },
@@ -31,14 +35,37 @@ const resources = [
   { title: 'Event Calendar', desc: 'Stay connected with upcoming events across campus ministries.', link: '/events' },
 ];
 
+const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+
 export function HomePage() {
   const [scrollY, setScrollY] = useState(0);
+  const [upcomingEvents, setUpcomingEvents] = useState<Event[]>([]);
 
   useEffect(() => {
     const handleScroll = () => setScrollY(window.scrollY);
     window.addEventListener('scroll', handleScroll);
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
+
+  useEffect(() => {
+    loadEvents();
+  }, []);
+
+  const loadEvents = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('events')
+        .select('*')
+        .gte('date', new Date().toISOString().split('T')[0])
+        .order('date', { ascending: true })
+        .limit(3);
+
+      if (error) throw error;
+      setUpcomingEvents(data || []);
+    } catch (error) {
+      console.error('Error loading events:', error);
+    }
+  };
 
   const scale = 1 + Math.min(scrollY / 1000, 0.5);
   const descriptionOpacity = Math.max(1 - scrollY / 300, 0);
@@ -170,15 +197,17 @@ export function HomePage() {
                     <div className="flex justify-between items-start mb-4">
                       <div className="flex flex-col items-center">
                         <span className="text-xs font-bold tracking-widest text-gray-500 uppercase mb-1 group-hover:text-white/80 transition-colors">
-                          {event.month}
+                          {MONTHS[new Date(event.date).getMonth()]}
                         </span>
                         <span className="text-3xl font-heading font-bold text-gray-900 group-hover:text-white transition-colors">
-                          {event.day}
+                          {new Date(event.date).getDate()}
                         </span>
                       </div>
-                      <span className="text-[10px] font-bold tracking-widest uppercase bg-gray-900/5 px-2 py-1 rounded text-gray-600 group-hover:bg-white/20 group-hover:text-white transition-colors">
-                        {event.ministry}
-                      </span>
+                      {event.ministry && (
+                        <span className="text-[10px] font-bold tracking-widest uppercase bg-gray-900/5 px-2 py-1 rounded text-gray-600 group-hover:bg-white/20 group-hover:text-white transition-colors">
+                          {event.ministry}
+                        </span>
+                      )}
                     </div>
 
                     <h3 className="font-heading font-bold text-xl md:text-2xl text-gray-900 mb-3 group-hover:text-white transition-colors">
@@ -186,14 +215,18 @@ export function HomePage() {
                     </h3>
 
                     <div className="mt-auto flex flex-col gap-2 border-t border-gray-900/10 pt-4 group-hover:border-white/20 transition-colors">
-                      <div className="flex items-center gap-2 text-sm text-gray-500 group-hover:text-white/90 transition-colors">
-                        <Clock className="w-4 h-4" />
-                        <span>{event.time}</span>
-                      </div>
-                      <div className="flex items-center gap-2 text-sm text-gray-500 group-hover:text-white/90 transition-colors">
-                        <MapPin className="w-4 h-4" />
-                        <span>{event.location}</span>
-                      </div>
+                      {event.time && (
+                        <div className="flex items-center gap-2 text-sm text-gray-500 group-hover:text-white/90 transition-colors">
+                          <Clock className="w-4 h-4" />
+                          <span>{event.time}</span>
+                        </div>
+                      )}
+                      {event.location && (
+                        <div className="flex items-center gap-2 text-sm text-gray-500 group-hover:text-white/90 transition-colors">
+                          <MapPin className="w-4 h-4" />
+                          <span>{event.location}</span>
+                        </div>
+                      )}
                     </div>
                   </div>
                 </div>

@@ -18,6 +18,16 @@ import { StatementOfFaithPage } from './pages/StatementOfFaithPage';
 import { FreeBiblePage } from './pages/FreeBiblePage';
 import { AmbassadorApplicationPage } from './pages/AmbassadorApplicationPage';
 
+// Admin Pages
+import { AdminLoginPage } from './pages/admin/AdminLoginPage';
+import { AdminDashboardPage } from './pages/admin/AdminDashboardPage';
+import { BibleRequestsPage } from './pages/admin/BibleRequestsPage';
+import { ContactMessagesPage } from './pages/admin/ContactMessagesPage';
+import { AmbassadorApplicationsPage } from './pages/admin/AmbassadorApplicationsPage';
+import { BibleInventoryPage } from './pages/admin/BibleInventoryPage';
+import { AdminDemoPage } from './pages/admin/AdminDemoPage';
+import { ProtectedRoute } from './components/admin/ProtectedRoute';
+
 function App() {
   return (
     <BrowserRouter>
@@ -41,7 +51,17 @@ function App() {
         <Route path="/submit-church" element={<SubmitMinistryPage />} /> {/* Reuse for churches */}
         <Route path="/submit-event" element={<SubmitEventPage />} />
         <Route path="/be-an-ambassador" element={<AmbassadorApplicationPage />} />
-        
+
+        {/* Admin Routes */}
+        <Route path="/admin" element={<AdminDemoPage />} />
+        <Route path="/admin/demo" element={<AdminDemoPage />} />
+        <Route path="/admin/login" element={<AdminLoginPage />} />
+        <Route path="/admin/dashboard" element={<ProtectedRoute><AdminDashboardPage /></ProtectedRoute>} />
+        <Route path="/admin/bible-requests" element={<ProtectedRoute><BibleRequestsPage /></ProtectedRoute>} />
+        <Route path="/admin/contact" element={<ProtectedRoute><ContactMessagesPage /></ProtectedRoute>} />
+        <Route path="/admin/ambassadors" element={<ProtectedRoute><AmbassadorApplicationsPage /></ProtectedRoute>} />
+        <Route path="/admin/inventory" element={<ProtectedRoute><BibleInventoryPage /></ProtectedRoute>} />
+
         {/* Fallback - redirect to home */}
         <Route path="*" element={<HomePage />} />
       </Routes>

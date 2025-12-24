@@ -133,6 +133,17 @@ CREATE TABLE ministry_submissions (
   created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
+-- Parent referrals table
+CREATE TABLE parent_referrals (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  parent_name TEXT NOT NULL,
+  student_name TEXT NOT NULL,
+  student_email TEXT NOT NULL,
+  message TEXT,
+  email_sent BOOLEAN DEFAULT FALSE,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
 -- Create indexes for better performance
 CREATE INDEX idx_ministries_approved ON ministries(approved);
 CREATE INDEX idx_ministries_type ON ministries(type);
@@ -184,6 +195,7 @@ ALTER TABLE contact_submissions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE free_bible_requests ENABLE ROW LEVEL SECURITY;
 ALTER TABLE bible_inventory ENABLE ROW LEVEL SECURITY;
 ALTER TABLE ministry_submissions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE parent_referrals ENABLE ROW LEVEL SECURITY;
 
 -- Public read access for approved ministries
 CREATE POLICY "Public can view approved ministries"
@@ -223,6 +235,12 @@ CREATE POLICY "Anyone can request a Bible"
 -- Public insert for ministry submissions
 CREATE POLICY "Anyone can submit a ministry"
   ON ministry_submissions FOR INSERT
+  TO anon, authenticated
+  WITH CHECK (true);
+
+-- Public insert for parent referrals
+CREATE POLICY "Anyone can submit parent referrals"
+  ON parent_referrals FOR INSERT
   TO anon, authenticated
   WITH CHECK (true);
 
@@ -279,6 +297,12 @@ CREATE POLICY "Authenticated users can manage Bible inventory"
 
 CREATE POLICY "Authenticated users can manage ministry submissions"
   ON ministry_submissions FOR ALL
+  TO authenticated
+  USING (true)
+  WITH CHECK (true);
+
+CREATE POLICY "Authenticated users can manage parent referrals"
+  ON parent_referrals FOR ALL
   TO authenticated
   USING (true)
   WITH CHECK (true);

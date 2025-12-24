@@ -5,6 +5,8 @@ import { Footer } from '../components/layout/Footer';
 import { DecorativeRectangles, DecorativeRectangle } from '../components/shared/DecorativeRectangles';
 import { BrushStrokeText } from '../components/shared/BrushStrokeText';
 import { BlobButton } from '../components/shared/BlobButton';
+import { supabase } from '../lib/supabase';
+import { sendTemplatedEmail } from '../utils/emailService';
 
 const BLOB_SHAPES = [
   '235px 25px 215px 35px / 25px 215px 35px 245px',
@@ -32,6 +34,9 @@ const howToHelp = [
 
 export function ParentsPage() {
   const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [honeypot, setHoneypot] = useState('');
   const [formData, setFormData] = useState({
     parentName: '',
     studentName: '',
@@ -39,10 +44,46 @@ export function ParentsPage() {
     message: '',
   });
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    // In production, this would send to an API
-    setSubmitted(true);
+    setSubmitting(true);
+    setError(null);
+
+    // Bot protection - reject if honeypot is filled
+    if (honeypot) {
+      console.log('Bot detected');
+      setSubmitting(false);
+      return;
+    }
+
+    try {
+      // Save to database
+      const { error: insertError } = await supabase
+        .from('parent_referrals')
+        .insert([
+          {
+            parent_name: formData.parentName,
+            student_name: formData.studentName,
+            student_email: formData.studentEmail,
+            message: formData.message || null,
+          },
+        ]);
+
+      if (insertError) throw insertError;
+
+      // Send email to student using template
+      await sendTemplatedEmail('parent_referral_student', formData.studentEmail, {
+        student_name: formData.studentName,
+        parent_name: formData.parentName,
+      });
+
+      setSubmitted(true);
+    } catch (err) {
+      console.error('Error submitting parent referral:', err);
+      setError('Something went wrong. Please try again or contact us directly.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -163,7 +204,7 @@ export function ParentsPage() {
                   Thank you!
                 </h3>
                 <p className="text-gray-600">
-                  We'll reach out to your student soon.
+                  We've sent an email to your student. They'll hear from us soon!
                 </p>
               </div>
             ) : (
@@ -171,6 +212,18 @@ export function ParentsPage() {
                 onSubmit={handleSubmit}
                 className="space-y-6 bg-white p-8 rounded-2xl border-2 border-gray-100 shadow-sm"
               >
+                {/* Honeypot field - hidden from users, catches bots */}
+                <input
+                  type="text"
+                  name="website"
+                  value={honeypot}
+                  onChange={(e) => setHoneypot(e.target.value)}
+                  style={{ position: 'absolute', left: '-9999px' }}
+                  tabIndex={-1}
+                  autoComplete="off"
+                  aria-hidden="true"
+                />
+
                 <div>
                   <label htmlFor="parentName" className="block text-sm font-bold text-gray-700 mb-2">
                     Your Name
@@ -231,9 +284,16 @@ export function ParentsPage() {
                   />
                 </div>
 
+                {/* Error Display */}
+                {error && (
+                  <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl">
+                    {error}
+                  </div>
+                )}
+
                 <div className="pt-4 flex justify-center">
-                  <BlobButton type="submit" size="lg" className="w-full md:w-auto min-w-[200px]">
-                    Send Invite
+                  <BlobButton type="submit" size="lg" className="w-full md:w-auto min-w-[200px]" disabled={submitting}>
+                    {submitting ? 'Sending...' : 'Send Invite'}
                   </BlobButton>
                 </div>
               </form>

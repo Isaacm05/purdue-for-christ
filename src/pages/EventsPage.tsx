@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { Calendar, Clock, MapPin, X, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Calendar, Clock, MapPin, X, ChevronLeft, ChevronRight, Download } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Header } from '../components/layout/Header';
 import { Footer } from '../components/layout/Footer';
 import { DecorativeRectangle } from '../components/shared/DecorativeRectangles';
 import { BlobButton } from '../components/shared/BlobButton';
 import { supabase } from '../lib/supabase';
+import { downloadICalendar } from '../utils/icalGenerator';
 
 interface Event {
   id: string;
@@ -257,11 +258,11 @@ export function EventsPage() {
               Want the full calendar?
             </h2>
             <p className="text-lg text-gray-600 mb-8">
-              Subscribe to stay updated on all events across campus ministries.
+              Download calendar file to add all events to Google Calendar, Apple Calendar, or Outlook.
             </p>
-            <BlobButton href="#" size="lg">
-              <Calendar className="w-5 h-5 mr-2" />
-              Subscribe to Calendar
+            <BlobButton onClick={() => downloadICalendar(events)} size="lg">
+              <Download className="w-5 h-5 mr-2" />
+              Download Calendar
             </BlobButton>
           </div>
         </section>

@@ -50,6 +50,45 @@ export function AmbassadorApplicationsPage() {
 
       if (error) throw error;
 
+      // If approved, automatically create ministry entry
+      if (status === 'approved') {
+        const app = applications.find(a => a.id === id);
+        if (app) {
+          // Check if ministry already exists
+          const { data: existingMinistry } = await supabase
+            .from('ministries')
+            .select('id')
+            .eq('name', app.ministry)
+            .single();
+
+          // Only create if it doesn't exist
+          if (!existingMinistry) {
+            const { error: ministryError } = await supabase
+              .from('ministries')
+              .insert([{
+                name: app.ministry,
+                type: 'ministry',
+                description: `Led by ${app.name}. ${app.motivation}`,
+                meeting_time: 'TBA',
+                meeting_location: 'TBA',
+                contact_email: app.email,
+                contact_person: app.name,
+                filters: ['Student-Led'],
+                approved: true,
+              }]);
+
+            if (ministryError) {
+              console.error('Error creating ministry:', ministryError);
+              alert('Ambassador approved, but failed to create ministry entry. Please create it manually.');
+            } else {
+              alert('Ambassador approved and ministry created successfully!');
+            }
+          } else {
+            alert('Ambassador approved! Ministry already exists in the database.');
+          }
+        }
+      }
+
       setApplications(applications.map(app =>
         app.id === id ? { ...app, status } : app
       ));

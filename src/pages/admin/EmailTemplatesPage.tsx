@@ -93,6 +93,32 @@ Description:
 
 Review this event in the admin dashboard.`,
     variables: ['event_name', 'ministry', 'date', 'time', 'location', 'description']
+  },
+  {
+    name: 'parent_referral_student',
+    subject: 'Your Parent Wants You to Explore Christian Community at Purdue!',
+    description: 'Sent to students when their parent submits a referral',
+    body: `Hi {{student_name}},
+
+Your parent, {{parent_name}}, wanted to make sure you knew about the Christian community available at Purdue!
+
+At Purdue for Christ (P4C), we help connect students like you with Christian ministries and churches on and around campus. Whether you're looking for worship, Bible study, service opportunities, or just a community to belong to, there's a place for you here.
+
+Check out our website to explore ministries that fit your interests:
+https://purdueforchrist.com/ministries
+
+Or take our quick interest form to get personalized recommendations:
+https://purdueforchrist.com/interest-form
+
+We'd also love to meet you! If you have any questions or just want to chat, feel free to reply to this email or reach out to us at purdueforchrist@gmail.com.
+
+Looking forward to connecting with you!
+
+Blessings,
+The P4C Team
+
+P.S. We're students too, and we genuinely care about helping you find community at Purdue. No pressure – just here to help!`,
+    variables: ['student_name', 'parent_name']
   }
 ];
 

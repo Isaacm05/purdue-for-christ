@@ -21,24 +21,28 @@ serve(async (req) => {
 
   try {
     console.log('Starting auth check...')
-    const supabaseClient = createClient(
-      Deno.env.get('SUPABASE_URL') ?? '',
-      Deno.env.get('SUPABASE_ANON_KEY') ?? '',
-      {
-        global: {
-          headers: { Authorization: req.headers.get('Authorization')! },
-        },
-      }
-    )
 
-    // Create admin client with service role for user creation
+    // Get the authorization header
+    const authHeader = req.headers.get('Authorization')
+    console.log('Auth header:', authHeader ? 'present' : 'missing')
+
+    if (!authHeader) {
+      return new Response(
+        JSON.stringify({ error: 'Authorization header missing' }),
+        { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      )
+    }
+
+    // Create admin client with service role
     const supabaseAdmin = createClient(
       Deno.env.get('SUPABASE_URL') ?? '',
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
     )
 
-    // Verify the requesting user is a master_admin
-    const { data: { user }, error: authError } = await supabaseClient.auth.getUser()
+    // Verify the JWT and get user
+    // Extract the token from the Bearer header
+    const token = authHeader.replace('Bearer ', '')
+    const { data: { user }, error: authError } = await supabaseAdmin.auth.getUser(token)
 
     console.log('Auth check:', { user: user?.id, authError })
 

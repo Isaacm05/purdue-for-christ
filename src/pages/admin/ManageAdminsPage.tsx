@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { UserPlus, Trash2, Mail, Calendar, Shield, Crown, AlertCircle, Clock, Send, XCircle } from 'lucide-react';
+import { UserPlus, Trash2, Mail, Calendar, Shield, Crown, AlertCircle, Clock, Send, XCircle, ArrowUp, ArrowDown } from 'lucide-react';
 import { AdminLayout } from '../../components/admin/AdminLayout';
 import { supabase, supabaseUrl, supabaseAnonKey } from '../../lib/supabase';
 import { useNavigate } from 'react-router-dom';
@@ -175,6 +175,30 @@ export function ManageAdminsPage() {
     } catch (error: any) {
       console.error('Error revoking invitation:', error);
       setError(error.message || 'Failed to revoke invitation');
+    }
+  };
+
+  const changeAdminRole = async (userId: string, email: string, currentRole: string) => {
+    const newRole = currentRole === 'master_admin' ? 'admin' : 'master_admin';
+    const action = newRole === 'master_admin' ? 'promote' : 'demote';
+
+    if (!confirm(`Are you sure you want to ${action} ${email} to ${newRole === 'master_admin' ? 'Master Admin' : 'Admin'}?`)) {
+      return;
+    }
+
+    try {
+      const { error } = await supabase
+        .from('admin_users')
+        .update({ role: newRole })
+        .eq('id', userId);
+
+      if (error) throw error;
+
+      setSuccess(`${email} has been ${action}d to ${newRole === 'master_admin' ? 'Master Admin' : 'Admin'}.`);
+      await loadAdmins();
+    } catch (error: any) {
+      console.error('Error changing admin role:', error);
+      setError(error.message || 'Failed to change admin role');
     }
   };
 
@@ -472,13 +496,33 @@ export function ManageAdminsPage() {
                         </div>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
-                        <button
-                          onClick={() => deleteAdmin(admin.id, admin.email)}
-                          className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                          title="Remove admin access"
-                        >
-                          <Trash2 className="w-5 h-5" />
-                        </button>
+                        <div className="flex items-center gap-2">
+                          {/* Promote/Demote Button */}
+                          <button
+                            onClick={() => changeAdminRole(admin.id, admin.email, admin.role)}
+                            className={`p-2 rounded-lg transition-colors ${
+                              admin.role === 'master_admin'
+                                ? 'text-gray-600 hover:bg-gray-100'
+                                : 'text-gold hover:bg-gold/10'
+                            }`}
+                            title={admin.role === 'master_admin' ? 'Demote to Admin' : 'Promote to Master Admin'}
+                          >
+                            {admin.role === 'master_admin' ? (
+                              <ArrowDown className="w-5 h-5" />
+                            ) : (
+                              <ArrowUp className="w-5 h-5" />
+                            )}
+                          </button>
+
+                          {/* Delete Button */}
+                          <button
+                            onClick={() => deleteAdmin(admin.id, admin.email)}
+                            className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                            title="Remove admin access"
+                          >
+                            <Trash2 className="w-5 h-5" />
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))}

@@ -14,7 +14,8 @@ import {
   X,
   UserPlus,
   Bell,
-  Shield
+  Shield,
+  Lock
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 
@@ -34,6 +35,7 @@ const baseNavigation = [
   { name: 'Email Templates', href: '/admin/email-templates', icon: Mail },
   { name: 'Resources', href: '/admin/resources', icon: FileText },
   { name: 'Notifications', href: '/admin/notifications', icon: Bell },
+  { name: 'Change Password', href: '/admin/change-password', icon: Lock },
 ];
 
 const masterAdminNavigation = [
@@ -45,6 +47,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
   const navigate = useNavigate();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [userRole, setUserRole] = useState<'master_admin' | 'admin' | null>(null);
+  const [userEmail, setUserEmail] = useState<string>('');
 
   useEffect(() => {
     checkUserRole();
@@ -54,6 +57,8 @@ export function AdminLayout({ children }: AdminLayoutProps) {
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
+
+      setUserEmail(user.email || '');
 
       const { data: adminUser } = await supabase
         .from('admin_users')
@@ -169,6 +174,20 @@ export function AdminLayout({ children }: AdminLayoutProps) {
               P4C Admin
             </h1>
           </div>
+
+          {/* User Info */}
+          {userEmail && (
+            <div className="hidden lg:flex items-center gap-2 text-sm">
+              <div className="text-right">
+                <p className="font-medium text-gray-900">{userEmail}</p>
+                {userRole && (
+                  <p className="text-xs text-gray-500">
+                    {userRole === 'master_admin' ? 'Master Admin' : 'Admin'}
+                  </p>
+                )}
+              </div>
+            </div>
+          )}
         </header>
 
         {/* Page content */}

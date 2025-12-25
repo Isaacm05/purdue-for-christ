@@ -1,0 +1,140 @@
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.39.0'
+
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+}
+
+serve(async (req) => {
+  console.log('Function invoked!', {
+    method: req.method,
+    url: req.url,
+    hasAuth: !!req.headers.get('Authorization'),
+    hasApiKey: !!req.headers.get('apikey')
+  })
+
+  // Handle CORS preflight
+  if (req.method === 'OPTIONS') {
+    return new Response('ok', { headers: corsHeaders })
+  }
+
+  try {
+    console.log('Starting auth check...')
+    const supabaseClient = createClient(
+      Deno.env.get('SUPABASE_URL') ?? '',
+      Deno.env.get('SUPABASE_ANON_KEY') ?? '',
+      {
+        global: {
+          headers: { Authorization: req.headers.get('Authorization')! },
+        },
+      }
+    )
+
+    // Create admin client with service role for user creation
+    const supabaseAdmin = createClient(
+      Deno.env.get('SUPABASE_URL') ?? '',
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
+    )
+
+    // Verify the requesting user is a master_admin
+    const { data: { user }, error: authError } = await supabaseClient.auth.getUser()
+
+    console.log('Auth check:', { user: user?.id, authError })
+
+    if (!user) {
+      console.error('No user found:', authError)
+      return new Response(
+        JSON.stringify({ error: 'Unauthorized', detail: authError?.message }),
+        { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      )
+    }
+
+    // Use admin client to check role (bypasses RLS issues)
+    const { data: adminUser, error: adminCheckError } = await supabaseAdmin
+      .from('admin_users')
+      .select('role')
+      .eq('id', user.id)
+      .single()
+
+    console.log('Admin check:', { adminUser, adminCheckError })
+
+    if (!adminUser || adminUser.role !== 'master_admin') {
+      console.error('Not a master admin:', { adminUser, adminCheckError })
+      return new Response(
+        JSON.stringify({ error: 'Only master admins can invite new admins', detail: adminCheckError?.message }),
+        { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      )
+    }
+
+    // Get request data
+    const { email, role } = await req.json()
+
+    if (!email || !role) {
+      return new Response(
+        JSON.stringify({ error: 'Email and role are required' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      )
+    }
+
+    if (role !== 'admin' && role !== 'master_admin') {
+      return new Response(
+        JSON.stringify({ error: 'Invalid role. Must be "admin" or "master_admin"' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      )
+    }
+
+    // Generate invitation token
+    const invitationToken = crypto.randomUUID()
+    const expiresAt = new Date()
+    expiresAt.setDate(expiresAt.getDate() + 7) // Expires in 7 days
+
+    // Create invitation record
+    const { data: invitation, error: inviteError } = await supabaseAdmin
+      .from('admin_invitations')
+      .insert({
+        email,
+        role,
+        token: invitationToken,
+        invited_by: user.id,
+        expires_at: expiresAt.toISOString(),
+        status: 'pending'
+      })
+      .select()
+      .single()
+
+    if (inviteError) {
+      console.error('Error creating invitation:', inviteError)
+      return new Response(
+        JSON.stringify({ error: 'Failed to create invitation' }),
+        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      )
+    }
+
+    // Generate the invitation URL
+    const inviteUrl = `${Deno.env.get('PUBLIC_SITE_URL') || 'https://purdueforchrist.org'}/admin/accept-invite?token=${invitationToken}`
+
+    // Return success with the invitation URL (for manual sending)
+    return new Response(
+      JSON.stringify({
+        success: true,
+        message: `Invitation created for ${email}`,
+        invitation: {
+          email,
+          role,
+          expires_at: expiresAt.toISOString(),
+          invitation_url: inviteUrl,
+          note: 'Email service not configured. Please copy and send this URL manually to the invitee.'
+        }
+      }),
+      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    )
+
+  } catch (error) {
+    console.error('Error:', error)
+    return new Response(
+      JSON.stringify({ error: error.message || 'Internal server error' }),
+      { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    )
+  }
+})

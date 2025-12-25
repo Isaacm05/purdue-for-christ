@@ -4,7 +4,7 @@ import { ScrollToTop } from './components/ScrollToTop';
 
 // Pages
 import { HomePage } from './pages/HomePage';
-import { MinistriesPage } from './pages/MinistriesPage';
+import { MinistriesPage as PublicMinistriesPage } from './pages/MinistriesPage';
 import { AboutPage } from './pages/AboutPage';
 import { EventsPage } from './pages/EventsPage';
 import { ResourcesPage } from './pages/ResourcesPage';
@@ -26,12 +26,15 @@ import { ContactMessagesPage } from './pages/admin/ContactMessagesPage';
 import { AmbassadorApplicationsPage } from './pages/admin/AmbassadorApplicationsPage';
 import { BibleInventoryPage } from './pages/admin/BibleInventoryPage';
 import { ManageAdminsPage } from './pages/admin/ManageAdminsPage';
-import { MinistrySubmissionsPage } from './pages/admin/MinistrySubmissionsPage';
-import { ManageMinistriesPage } from './pages/admin/ManageMinistriesPage';
+import { MinistriesPage } from './pages/admin/MinistriesPage';
 import { EventsManagementPage } from './pages/admin/EventsManagementPage';
 import { EmailTemplatesPage } from './pages/admin/EmailTemplatesPage';
 import { ResourcesManagementPage } from './pages/admin/ResourcesManagementPage';
+import { ChangePasswordPage } from './pages/admin/ChangePasswordPage';
+import { AcceptInvitePage } from './pages/admin/AcceptInvitePage';
 import { ProtectedRoute } from './components/admin/ProtectedRoute';
+import { ParentReferralsPage } from './pages/admin/ParentReferralsPage';
+import { NotificationSettingsPage } from './pages/admin/NotificationSettingsPage';
 
 function App() {
   return (
@@ -40,7 +43,7 @@ function App() {
       <Routes>
         {/* Main Pages */}
         <Route path="/" element={<HomePage />} />
-        <Route path="/ministries" element={<MinistriesPage />} />
+        <Route path="/ministries" element={<PublicMinistriesPage />} />
         <Route path="/about" element={<AboutPage />} />
         <Route path="/about/statement-of-faith" element={<StatementOfFaithPage />} />
         <Route path="/events" element={<EventsPage />} />
@@ -60,17 +63,20 @@ function App() {
         {/* Admin Routes */}
         <Route path="/admin" element={<ProtectedRoute><AdminDashboardPage /></ProtectedRoute>} />
         <Route path="/admin/login" element={<AdminLoginPage />} />
+        <Route path="/admin/change-password" element={<ChangePasswordPage />} />
+        <Route path="/admin/accept-invite" element={<AcceptInvitePage />} />
         <Route path="/admin/dashboard" element={<ProtectedRoute><AdminDashboardPage /></ProtectedRoute>} />
         <Route path="/admin/bible-requests" element={<ProtectedRoute><BibleRequestsPage /></ProtectedRoute>} />
         <Route path="/admin/contact" element={<ProtectedRoute><ContactMessagesPage /></ProtectedRoute>} />
         <Route path="/admin/ambassadors" element={<ProtectedRoute><AmbassadorApplicationsPage /></ProtectedRoute>} />
         <Route path="/admin/inventory" element={<ProtectedRoute><BibleInventoryPage /></ProtectedRoute>} />
         <Route path="/admin/admins" element={<ProtectedRoute><ManageAdminsPage /></ProtectedRoute>} />
-        <Route path="/admin/ministry-submissions" element={<ProtectedRoute><MinistrySubmissionsPage /></ProtectedRoute>} />
-        <Route path="/admin/ministries" element={<ProtectedRoute><ManageMinistriesPage /></ProtectedRoute>} />
+        <Route path="/admin/ministries" element={<ProtectedRoute><MinistriesPage /></ProtectedRoute>} />
         <Route path="/admin/events" element={<ProtectedRoute><EventsManagementPage /></ProtectedRoute>} />
         <Route path="/admin/email-templates" element={<ProtectedRoute><EmailTemplatesPage /></ProtectedRoute>} />
         <Route path="/admin/resources" element={<ProtectedRoute><ResourcesManagementPage /></ProtectedRoute>} />
+        <Route path="/admin/parents" element={<ProtectedRoute><ParentReferralsPage /></ProtectedRoute>} />
+        <Route path="/admin/notifications" element={<ProtectedRoute><NotificationSettingsPage /></ProtectedRoute>} />
 
         {/* Fallback - redirect to home */}
         <Route path="*" element={<HomePage />} />

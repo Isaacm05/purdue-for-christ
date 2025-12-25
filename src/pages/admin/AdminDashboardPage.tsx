@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Book, Mail, Users, Church, Calendar, ArrowRight } from 'lucide-react';
+import { Book, Mail, Users, Church, Calendar, ArrowRight, UserPlus } from 'lucide-react';
 import { AdminLayout } from '../../components/admin/AdminLayout';
 import { supabase } from '../../lib/supabase';
 
@@ -10,6 +10,7 @@ interface Stats {
   ambassadorApps: number;
   ministrySubmissions: number;
   upcomingEvents: number;
+  parentReferrals: number;
 }
 
 export function AdminDashboardPage() {
@@ -19,6 +20,7 @@ export function AdminDashboardPage() {
     ambassadorApps: 0,
     ministrySubmissions: 0,
     upcomingEvents: 0,
+    parentReferrals: 0,
   });
   const [loading, setLoading] = useState(true);
 
@@ -29,12 +31,13 @@ export function AdminDashboardPage() {
   const loadStats = async () => {
     try {
       // Get counts from each table
-      const [bibleReqs, contacts, ambassadors, ministries, events] = await Promise.all([
+      const [bibleReqs, contacts, ambassadors, ministries, events, referrals] = await Promise.all([
         supabase.from('free_bible_requests').select('*', { count: 'exact', head: true }),
         supabase.from('contact_submissions').select('*', { count: 'exact', head: true }),
         supabase.from('ambassador_applications').select('*', { count: 'exact', head: true }),
         supabase.from('ministry_submissions').select('*', { count: 'exact', head: true }),
         supabase.from('events').select('*', { count: 'exact', head: true }),
+        supabase.from('parent_referrals').select('*', { count: 'exact', head: true }),
       ]);
 
       setStats({
@@ -43,6 +46,7 @@ export function AdminDashboardPage() {
         ambassadorApps: ambassadors.count || 0,
         ministrySubmissions: ministries.count || 0,
         upcomingEvents: events.count || 0,
+        parentReferrals: referrals.count || 0,
       });
     } catch (error) {
       console.error('Error loading stats:', error);
@@ -86,6 +90,13 @@ export function AdminDashboardPage() {
       icon: Calendar,
       href: '/admin/events',
       color: 'bg-pink-500',
+    },
+    {
+      name: 'Parent Referrals',
+      value: stats.parentReferrals,
+      icon: UserPlus,
+      href: '/admin/parents',
+      color: 'bg-teal-500',
     },
   ];
 

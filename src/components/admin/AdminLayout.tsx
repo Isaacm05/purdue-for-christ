@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard,
@@ -11,7 +11,10 @@ import {
   BookOpen,
   LogOut,
   Menu,
-  X
+  X,
+  UserPlus,
+  Bell,
+  Shield
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 
@@ -19,24 +22,57 @@ interface AdminLayoutProps {
   children: React.ReactNode;
 }
 
-const navigation = [
+const baseNavigation = [
   { name: 'Dashboard', href: '/admin/dashboard', icon: LayoutDashboard },
   { name: 'Bible Requests', href: '/admin/bible-requests', icon: Book },
   { name: 'Contact Messages', href: '/admin/contact', icon: Mail },
   { name: 'Ambassador Apps', href: '/admin/ambassadors', icon: Users },
-  { name: 'Ministry Submissions', href: '/admin/ministry-submissions', icon: Church },
-  { name: 'Manage Ministries', href: '/admin/ministries', icon: Church },
+  { name: 'Ministries', href: '/admin/ministries', icon: Church },
   { name: 'Events', href: '/admin/events', icon: Calendar },
+  { name: 'Parent Referrals', href: '/admin/parents', icon: UserPlus },
   { name: 'Bible Inventory', href: '/admin/inventory', icon: BookOpen },
   { name: 'Email Templates', href: '/admin/email-templates', icon: Mail },
   { name: 'Resources', href: '/admin/resources', icon: FileText },
-  { name: 'Manage Admins', href: '/admin/admins', icon: Users },
+  { name: 'Notifications', href: '/admin/notifications', icon: Bell },
+];
+
+const masterAdminNavigation = [
+  { name: 'Manage Admins', href: '/admin/admins', icon: Shield },
 ];
 
 export function AdminLayout({ children }: AdminLayoutProps) {
   const location = useLocation();
   const navigate = useNavigate();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [userRole, setUserRole] = useState<'master_admin' | 'admin' | null>(null);
+
+  useEffect(() => {
+    checkUserRole();
+  }, []);
+
+  const checkUserRole = async () => {
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+
+      const { data: adminUser } = await supabase
+        .from('admin_users')
+        .select('role')
+        .eq('id', user.id)
+        .single();
+
+      if (adminUser) {
+        setUserRole(adminUser.role);
+      }
+    } catch (error) {
+      console.error('Error checking user role:', error);
+    }
+  };
+
+  // Combine navigation based on role
+  const navigation = userRole === 'master_admin'
+    ? [...baseNavigation, ...masterAdminNavigation]
+    : baseNavigation;
 
   const handleLogout = async () => {
     await supabase.auth.signOut();

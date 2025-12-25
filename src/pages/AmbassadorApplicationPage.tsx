@@ -5,6 +5,7 @@ import { Footer } from '../components/layout/Footer';
 import { DecorativeRectangle } from '../components/shared/DecorativeRectangles';
 import { BlobButton } from '../components/shared/BlobButton';
 import { supabase } from '../lib/supabase';
+import { sendTemplatedEmail } from '../utils/emailService';
 
 const BLOB_SHAPES = [
   '235px 25px 215px 35px / 25px 215px 35px 245px',
@@ -56,7 +57,21 @@ export function AmbassadorApplicationPage() {
         throw insertError;
       }
 
-      // TODO: Send notification to admin
+      // Notify Admins
+      const { data: adminRecipients } = await supabase
+        .from('notification_recipients')
+        .select('email')
+        .eq('form_type', 'ambassador_application');
+
+      if (adminRecipients && adminRecipients.length > 0) {
+        await Promise.all(adminRecipients.map(recipient => 
+          sendTemplatedEmail('ambassador_application_notification', recipient.email, {
+            name: formData.name,
+            ministry: formData.ministry,
+            motivation: formData.motivation
+          })
+        ));
+      }
 
       setSubmitted(true);
     } catch (err) {

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Check, X, Eye, Mail, Phone } from 'lucide-react';
 import { AdminLayout } from '../../components/admin/AdminLayout';
 import { supabase } from '../../lib/supabase';
+import { sendTemplatedEmail } from '../../utils/emailService';
 
 interface AmbassadorApp {
   id: string;
@@ -50,10 +51,21 @@ export function AmbassadorApplicationsPage() {
 
       if (error) throw error;
 
-      // If approved, automatically create ministry entry
+      // If approved, automatically create ministry entry and send email
       if (status === 'approved') {
         const app = applications.find(a => a.id === id);
         if (app) {
+          // Send acceptance email to applicant
+          try {
+            await sendTemplatedEmail('ambassador_accepted', app.email, {
+              name: app.name,
+              email: app.email,
+              ministry: app.ministry,
+            });
+          } catch (emailError) {
+            console.error('Failed to send acceptance email:', emailError);
+          }
+
           // Check if ministry already exists
           const { data: existingMinistry } = await supabase
             .from('ministries')

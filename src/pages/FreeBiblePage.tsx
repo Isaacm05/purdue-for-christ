@@ -6,6 +6,7 @@ import { Footer } from '../components/layout/Footer';
 import { DecorativeRectangle } from '../components/shared/DecorativeRectangles';
 import { BlobButton } from '../components/shared/BlobButton';
 import { supabase } from '../lib/supabase';
+import { sendTemplatedEmail } from '../utils/emailService';
 
 const BLOB_SHAPES = [
   '235px 25px 215px 35px / 25px 215px 35px 245px',
@@ -54,8 +55,22 @@ export function FreeBiblePage() {
         throw insertError;
       }
 
-      // TODO: Send email to user automatically
-      // TODO: Send notification to admin
+      // Notify Admins
+      const { data: adminRecipients } = await supabase
+        .from('notification_recipients')
+        .select('email')
+        .eq('form_type', 'free_bible_request');
+
+      if (adminRecipients && adminRecipients.length > 0) {
+        await Promise.all(adminRecipients.map(recipient =>
+          sendTemplatedEmail('free_bible_request_notification', recipient.email, {
+            name: formData.name,
+            email: formData.email,
+            phone: formData.phone || 'Not provided',
+            notes: formData.notes || 'None'
+          })
+        ));
+      }
 
       setSubmitted(true);
     } catch (err) {

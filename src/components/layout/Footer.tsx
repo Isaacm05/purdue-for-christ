@@ -40,7 +40,7 @@ export function Footer() {
             </p>
             <div className="flex gap-4 mt-6">
               <a
-                href="https://instagram.com/purdueforchrist"
+                href="https://www.instagram.com/purdue_worship/"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-gray-400 hover:text-gold transition-colors"
@@ -141,6 +141,9 @@ export function Footer() {
           <p className="text-sm text-gray-500">
             A student-led movement at Purdue University.
           </p>
+          <Link to="/admin/login" className="text-sm text-gray-400 hover:text-gold transition-colors">
+            Admin Access
+          </Link>
         </div>
       </div>
     </footer>

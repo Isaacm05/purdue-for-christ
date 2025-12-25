@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Plus, Edit, Trash2, Calendar as CalendarIcon, Save, X, MapPin, Clock, Repeat } from 'lucide-react';
+import { Plus, Edit, Trash2, Calendar as CalendarIcon, Save, X, MapPin, Clock, Repeat, Upload, Search } from 'lucide-react';
 import { AdminLayout } from '../../components/admin/AdminLayout';
 import { supabase } from '../../lib/supabase';
 
@@ -19,8 +19,10 @@ interface Event {
 export function EventsManagementPage() {
   const [events, setEvents] = useState<Event[]>([]);
   const [loading, setLoading] = useState(true);
+  const [searchTerm, setSearchTerm] = useState('');
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [uploading, setUploading] = useState(false);
   const [formData, setFormData] = useState<Partial<Event>>({
     title: '',
     description: '',
@@ -56,11 +58,23 @@ export function EventsManagementPage() {
     e.preventDefault();
 
     try {
+      // Clean up data before sending to Supabase
+      const submissionData = {
+        ...formData,
+        time: formData.time || null,
+        location: formData.location || null,
+        ministry: formData.ministry || null,
+        image_url: formData.image_url || null,
+      };
+
+      // Remove system fields
+      const { id, created_at, ...cleanData } = submissionData as any;
+
       if (editingId) {
         // Update existing event
         const { error } = await supabase
           .from('events')
-          .update(formData)
+          .update(cleanData)
           .eq('id', editingId);
 
         if (error) throw error;
@@ -69,7 +83,7 @@ export function EventsManagementPage() {
         // Create new event
         const { error } = await supabase
           .from('events')
-          .insert([formData]);
+          .insert([cleanData]);
 
         if (error) throw error;
         alert('Event created successfully!');
@@ -77,9 +91,9 @@ export function EventsManagementPage() {
 
       resetForm();
       await loadEvents();
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error saving event:', error);
-      alert('Failed to save event');
+      alert(`Failed to save event: ${error.message || error.toString()}`);
     }
   };
 
@@ -103,9 +117,9 @@ export function EventsManagementPage() {
       if (error) throw error;
       alert('Event deleted successfully!');
       await loadEvents();
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error deleting event:', error);
-      alert('Failed to delete event');
+      alert(`Failed to delete event: ${error.message || error.toString()}`);
     }
   };
 
@@ -127,9 +141,37 @@ export function EventsManagementPage() {
       if (error) throw error;
       alert('All events deleted successfully!');
       await loadEvents();
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error deleting all events:', error);
-      alert('Failed to delete all events');
+      alert(`Failed to delete all events: ${error.message || error.toString()}`);
+    }
+  };
+
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    try {
+      setUploading(true);
+      if (!e.target.files || e.target.files.length === 0) {
+        return;
+      }
+
+      const file = e.target.files[0];
+      const fileExt = file.name.split('.').pop();
+      const fileName = `${Math.random().toString(36).substring(2)}.${fileExt}`;
+      const filePath = `${fileName}`;
+
+      const { error: uploadError } = await supabase.storage
+        .from('event-images')
+        .upload(filePath, file);
+
+      if (uploadError) throw uploadError;
+
+      const { data } = supabase.storage.from('event-images').getPublicUrl(filePath);
+      setFormData({ ...formData, image_url: data.publicUrl });
+    } catch (error: any) {
+      console.error('Error uploading image:', error);
+      alert(`Failed to upload image: ${error.message}`);
+    } finally {
+      setUploading(false);
     }
   };
 
@@ -149,16 +191,29 @@ export function EventsManagementPage() {
   };
 
   const formatDate = (dateString: string) => {
-    const date = new Date(dateString);
+    if (!dateString) return '';
+    // Parse manually to avoid timezone issues (new Date(string) assumes UTC)
+    const [year, month, day] = dateString.split('-').map(Number);
+    const date = new Date(year, month - 1, day);
     return date.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
   };
 
   const isUpcoming = (dateString: string) => {
-    return new Date(dateString) >= new Date(new Date().setHours(0, 0, 0, 0));
+    const [year, month, day] = dateString.split('-').map(Number);
+    const eventDate = new Date(year, month - 1, day);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    return eventDate >= today;
   };
 
-  const upcomingEvents = events.filter(e => isUpcoming(e.date));
-  const pastEvents = events.filter(e => !isUpcoming(e.date));
+  const filteredEvents = events.filter(e => 
+    e.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    e.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    e.ministry?.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
+  const upcomingEvents = filteredEvents.filter(e => isUpcoming(e.date));
+  const pastEvents = filteredEvents.filter(e => !isUpcoming(e.date));
 
   return (
     <AdminLayout>
@@ -187,6 +242,18 @@ export function EventsManagementPage() {
               Add Event
             </button>
           </div>
+        </div>
+
+        {/* Search */}
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+          <input
+            type="text"
+            placeholder="Search events..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="w-full pl-10 pr-4 py-2 border-2 border-gray-200 rounded-lg focus:border-gold focus:outline-none"
+          />
         </div>
 
         {/* Stats */}
@@ -306,14 +373,31 @@ export function EventsManagementPage() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-bold text-gray-700 mb-2">Image URL</label>
-                  <input
-                    type="url"
-                    value={formData.image_url || ''}
-                    onChange={(e) => setFormData({ ...formData, image_url: e.target.value })}
-                    className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-gold focus:outline-none"
-                    placeholder="https://example.com/image.jpg"
-                  />
+                  <label className="block text-sm font-bold text-gray-700 mb-2">Event Image</label>
+                  <div className="flex items-center gap-4">
+                    {formData.image_url && (
+                      <div className="relative w-24 h-24 rounded-lg overflow-hidden border border-gray-200 shrink-0">
+                        <img src={formData.image_url} alt="Preview" className="w-full h-full object-cover" />
+                        <button
+                          type="button"
+                          onClick={() => setFormData({ ...formData, image_url: '' })}
+                          className="absolute top-1 right-1 bg-red-500 text-white rounded-full p-1 hover:bg-red-600"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      </div>
+                    )}
+                    <label className="flex-1 flex flex-col items-center justify-center w-full h-32 border-2 border-gray-300 border-dashed rounded-lg cursor-pointer bg-gray-50 hover:bg-gray-100 transition-colors">
+                      <div className="flex flex-col items-center justify-center pt-5 pb-6">
+                        <Upload className="w-8 h-8 mb-3 text-gray-400" />
+                        <p className="text-sm text-gray-500">
+                          {uploading ? 'Uploading...' : <><span className="font-semibold">Click to upload</span> or drag and drop</>}
+                        </p>
+                        <p className="text-xs text-gray-500">PNG, JPG, GIF up to 5MB</p>
+                      </div>
+                      <input type="file" className="hidden" accept="image/*" onChange={handleImageUpload} disabled={uploading} />
+                    </label>
+                  </div>
                 </div>
 
                 <div>
@@ -459,13 +543,22 @@ export function EventsManagementPage() {
                       <span className="text-sm text-gray-500">{formatDate(event.date)}</span>
                     </div>
 
-                    <button
-                      onClick={() => handleDelete(event.id, event.title)}
-                      className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                      title="Delete"
-                    >
-                      <Trash2 className="w-5 h-5" />
-                    </button>
+                    <div className="flex items-center gap-2">
+                      <button
+                        onClick={() => handleEdit(event)}
+                        className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                        title="Edit"
+                      >
+                        <Edit className="w-5 h-5" />
+                      </button>
+                      <button
+                        onClick={() => handleDelete(event.id, event.title)}
+                        className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                        title="Delete"
+                      >
+                        <Trash2 className="w-5 h-5" />
+                      </button>
+                    </div>
                   </div>
                 </div>
               ))}

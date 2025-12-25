@@ -72,15 +72,35 @@ export function ParentsPage() {
       if (insertError) throw insertError;
 
       // Send email to student using template
-      await sendTemplatedEmail('parent_referral_student', formData.studentEmail, {
-        student_name: formData.studentName,
-        parent_name: formData.parentName,
-      });
+      try {
+        await sendTemplatedEmail('parent_referral_student', formData.studentEmail, {
+          student_name: formData.studentName,
+          parent_name: formData.parentName,
+        });
+
+        // Notify Admins
+        const { data: adminRecipients } = await supabase
+          .from('notification_recipients')
+          .select('email')
+          .eq('form_type', 'parent_referral');
+
+        if (adminRecipients && adminRecipients.length > 0) {
+          await Promise.all(adminRecipients.map(recipient => 
+            sendTemplatedEmail('parent_referral_notification', recipient.email, {
+              parent_name: formData.parentName,
+              student_name: formData.studentName,
+              message: formData.message || 'No message provided'
+            })
+          ));
+        }
+      } catch (emailError) {
+        console.error('Failed to send email (data saved):', emailError);
+      }
 
       setSubmitted(true);
-    } catch (err) {
+    } catch (err: any) {
       console.error('Error submitting parent referral:', err);
-      setError('Something went wrong. Please try again or contact us directly.');
+      setError(`Something went wrong: ${err.message || 'Please try again.'}`);
     } finally {
       setSubmitting(false);
     }

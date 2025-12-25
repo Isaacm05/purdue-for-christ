@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Mail, Plus, Edit2, Save, X } from 'lucide-react';
+import { Mail, Plus, Edit2, Save, X, BookOpen, ChevronDown, ChevronUp } from 'lucide-react';
 import { AdminLayout } from '../../components/admin/AdminLayout';
 import { supabase } from '../../lib/supabase';
 
@@ -9,7 +9,7 @@ interface EmailTemplate {
   subject: string;
   body: string;
   description?: string;
-  variables?: string[];
+  variables?: Record<string, string>;
 }
 
 const DEFAULT_TEMPLATES = [
@@ -29,7 +29,7 @@ Looking forward to connecting with you!
 
 Blessings,
 The P4C Team`,
-    variables: ['name', 'email']
+    variables: { name: 'Requester Name', email: 'Requester Email' }
   },
   {
     name: 'contact_form_notification',
@@ -43,7 +43,7 @@ Message:
 {{message}}
 
 Reply to this person at: {{email}}`,
-    variables: ['name', 'email', 'subject', 'message']
+    variables: { name: 'Sender Name', email: 'Sender Email', subject: 'Subject', message: 'Message Content' }
   },
   {
     name: 'ministry_submission_notification',
@@ -59,7 +59,7 @@ Description:
 {{description}}
 
 Review this submission in the admin dashboard.`,
-    variables: ['ministry_name', 'type', 'contact_name', 'contact_email', 'description']
+    variables: { ministry_name: 'Ministry Name', type: 'Type', contact_name: 'Contact Person', contact_email: 'Contact Email', description: 'Description' }
   },
   {
     name: 'ambassador_application_notification',
@@ -75,7 +75,7 @@ Why they want to be an ambassador:
 {{motivation}}
 
 Review this application in the admin dashboard.`,
-    variables: ['name', 'email', 'ministry', 'motivation']
+    variables: { name: 'Applicant Name', email: 'Applicant Email', ministry: 'Ministry Name', motivation: 'Motivation text' }
   },
   {
     name: 'event_submission_notification',
@@ -92,7 +92,7 @@ Description:
 {{description}}
 
 Review this event in the admin dashboard.`,
-    variables: ['event_name', 'ministry', 'date', 'time', 'location', 'description']
+    variables: { event_name: 'Event Name', ministry: 'Ministry', date: 'Date', time: 'Time', location: 'Location', description: 'Description' }
   },
   {
     name: 'parent_referral_student',
@@ -118,7 +118,21 @@ Blessings,
 The P4C Team
 
 P.S. We're students too, and we genuinely care about helping you find community at Purdue. No pressure – just here to help!`,
-    variables: ['student_name', 'parent_name']
+    variables: { student_name: 'Student Name', parent_name: 'Parent Name' }
+  },
+  {
+    name: 'ambassador_accepted',
+    subject: 'Welcome to the P4C Ambassador Team!',
+    description: 'Email sent when ambassador application is accepted',
+    body: `<h2>Congratulations, {{name}}!</h2><p>We're excited to let you know that your application to become a P4C Ambassador has been <strong>accepted</strong>!</p><p><strong>Your Ministry:</strong> {{ministry}}</p><p>As an ambassador, you'll help represent {{ministry}} and connect students with opportunities to grow in faith on campus.</p><p><strong>Next Steps:</strong></p><ol><li>We'll be in touch soon with more details about your role</li><li>Join our ambassador community group</li><li>Start spreading the word about {{ministry}}!</li></ol><p>Thank you for your heart to serve and share the gospel!</p><p>Blessings,<br/>The P4C Team</p>`,
+    variables: { name: 'Applicant Name', email: 'Applicant Email', ministry: 'Ministry Name' }
+  },
+  {
+    name: 'ministry_ambassador_interest',
+    subject: 'Thanks for Your Interest in Being a P4C Ambassador!',
+    description: 'Email sent when someone submits a ministry and checks ambassador interest',
+    body: `<h2>Hi {{name}}!</h2><p>Thank you for submitting <strong>{{ministry}}</strong> to our ministry directory and for your interest in becoming a P4C Ambassador!</p><p>We've received your application and our team will review it soon. Being an ambassador is a great way to help connect students with opportunities to grow in their faith at Purdue.</p><p><strong>What happens next?</strong></p><ul><li>Our team will review your ministry submission</li><li>We'll review your ambassador application</li><li>You'll hear from us via email with next steps</li></ul><p>In the meantime, feel free to explore our <a href="https://purdueforchrist.org/ministries">ministry directory</a> and <a href="https://purdueforchrist.org/events">upcoming events</a>.</p><p>Grace and peace,<br/>The P4C Team</p>`,
+    variables: { name: 'Submitter Name', email: 'Submitter Email', ministry: 'Ministry Name' }
   }
 ];
 
@@ -128,6 +142,7 @@ export function EmailTemplatesPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editForm, setEditForm] = useState({ subject: '', body: '' });
   const [saving, setSaving] = useState(false);
+  const [showGuide, setShowGuide] = useState(false);
 
   useEffect(() => {
     loadTemplates();
@@ -230,6 +245,148 @@ export function EmailTemplatesPage() {
           )}
         </div>
 
+        {/* Guide Section */}
+        <div className="mb-8">
+          <button
+            onClick={() => setShowGuide(!showGuide)}
+            className="w-full bg-white rounded-xl shadow-sm p-6 hover:shadow-md transition-shadow flex items-center justify-between"
+          >
+            <div className="flex items-center gap-3">
+              <BookOpen className="w-6 h-6 text-gold" />
+              <div className="text-left">
+                <h2 className="text-xl font-bold text-gray-900">How to Write Email Templates</h2>
+                <p className="text-sm text-gray-600">Click to view the complete guide</p>
+              </div>
+            </div>
+            {showGuide ? (
+              <ChevronUp className="w-5 h-5 text-gray-400" />
+            ) : (
+              <ChevronDown className="w-5 h-5 text-gray-400" />
+            )}
+          </button>
+
+          {showGuide && (
+            <div className="bg-white rounded-xl shadow-sm p-8 mt-4 space-y-6">
+              <div>
+                <h3 className="text-lg font-bold text-gray-900 mb-3">📧 Template Variables</h3>
+                <p className="text-gray-700 mb-3">
+                  Variables allow you to insert dynamic content into your emails. Use the double curly brace syntax:
+                </p>
+                <code className="block bg-gray-100 px-4 py-2 rounded font-mono text-sm mb-3">
+                  {'Hi {{name}}, welcome to {{ministry_name}}!'}
+                </code>
+                <p className="text-gray-700">
+                  When the email is sent, <code className="bg-gray-100 px-2 py-1 rounded text-sm">{'{{name}}'}</code> and{' '}
+                  <code className="bg-gray-100 px-2 py-1 rounded text-sm">{'{{ministry_name}}'}</code> will be replaced with actual values.
+                </p>
+              </div>
+
+              <div>
+                <h3 className="text-lg font-bold text-gray-900 mb-3">📝 Available Variables by Template</h3>
+                <p className="text-gray-700 mb-3">
+                  Each template has specific variables available (shown below each template name). Only use the variables listed for that template.
+                </p>
+                <div className="bg-blue-50 border-l-4 border-blue-500 p-4 rounded">
+                  <p className="text-sm text-blue-900">
+                    <strong>Tip:</strong> If you use a variable that doesn't exist, it will appear as empty text in the email.
+                  </p>
+                </div>
+              </div>
+
+              <div>
+                <h3 className="text-lg font-bold text-gray-900 mb-3">🎨 HTML Formatting</h3>
+                <p className="text-gray-700 mb-3">
+                  You can use HTML tags to format your emails. Common examples:
+                </p>
+                <div className="space-y-2 mb-3">
+                  <div className="grid grid-cols-2 gap-4 bg-gray-50 p-3 rounded">
+                    <code className="text-sm">{'<strong>Bold text</strong>'}</code>
+                    <span className="text-gray-700"><strong>Bold text</strong></span>
+                  </div>
+                  <div className="grid grid-cols-2 gap-4 bg-gray-50 p-3 rounded">
+                    <code className="text-sm">{'<em>Italic text</em>'}</code>
+                    <span className="text-gray-700"><em>Italic text</em></span>
+                  </div>
+                  <div className="grid grid-cols-2 gap-4 bg-gray-50 p-3 rounded">
+                    <code className="text-sm">{'<br/>'}</code>
+                    <span className="text-gray-700">Line break</span>
+                  </div>
+                  <div className="grid grid-cols-2 gap-4 bg-gray-50 p-3 rounded">
+                    <code className="text-sm">{'<a href="https://...">Link</a>'}</code>
+                    <span className="text-gray-700"><a href="#" className="text-gold underline">Link</a></span>
+                  </div>
+                </div>
+                <p className="text-gray-700">
+                  For simple emails, plain text works great. Use HTML only when you need special formatting.
+                </p>
+              </div>
+
+              <div>
+                <h3 className="text-lg font-bold text-gray-900 mb-3">✍️ Writing Tips</h3>
+                <ul className="space-y-2 text-gray-700">
+                  <li className="flex gap-2">
+                    <span className="text-gold">•</span>
+                    <span><strong>Keep it personal:</strong> Use variables like {'{{name}}'} to make emails feel personal</span>
+                  </li>
+                  <li className="flex gap-2">
+                    <span className="text-gold">•</span>
+                    <span><strong>Be clear and concise:</strong> Get to the point quickly, especially for notification emails</span>
+                  </li>
+                  <li className="flex gap-2">
+                    <span className="text-gold">•</span>
+                    <span><strong>Include next steps:</strong> Tell recipients what to do next or what to expect</span>
+                  </li>
+                  <li className="flex gap-2">
+                    <span className="text-gold">•</span>
+                    <span><strong>Maintain tone:</strong> Keep emails friendly and welcoming, reflecting P4C's mission</span>
+                  </li>
+                  <li className="flex gap-2">
+                    <span className="text-gold">•</span>
+                    <span><strong>Test your changes:</strong> After editing, trigger a test email to see how it looks</span>
+                  </li>
+                </ul>
+              </div>
+
+              <div>
+                <h3 className="text-lg font-bold text-gray-900 mb-3">🔧 Example Template</h3>
+                <div className="bg-gray-900 text-gray-100 p-4 rounded-lg font-mono text-sm">
+                  <div className="text-gray-400 mb-2">Subject:</div>
+                  <div className="mb-4">Welcome to {'{{ministry_name}}'}, {'{{student_name}}'}!</div>
+
+                  <div className="text-gray-400 mb-2">Body:</div>
+                  <pre className="whitespace-pre-wrap">
+{`Hi {{student_name}},
+
+We're so excited to have you join <strong>{{ministry_name}}</strong>!
+
+Here's what you can expect:
+• Weekly meetings on {{meeting_day}} at {{meeting_time}}
+• A welcoming community of students
+• Opportunities to grow in faith
+
+Feel free to reach out if you have any questions at {{contact_email}}.
+
+Looking forward to seeing you!
+
+Blessings,
+The {{ministry_name}} Team`}
+                  </pre>
+                </div>
+              </div>
+
+              <div className="bg-amber-50 border-l-4 border-amber-500 p-4 rounded">
+                <h4 className="font-bold text-amber-900 mb-2">⚠️ Important Notes</h4>
+                <ul className="space-y-1 text-sm text-amber-900">
+                  <li>• Changes take effect immediately - edited templates will be used for all new emails</li>
+                  <li>• Test your templates by triggering the corresponding form submission</li>
+                  <li>• Make sure all variables are spelled exactly as shown in the "Available variables" section</li>
+                  <li>• Keep backup copies of templates before making major changes</li>
+                </ul>
+              </div>
+            </div>
+          )}
+        </div>
+
         {loading ? (
           <div className="text-center py-12">
             <div className="w-12 h-12 border-4 border-gold border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
@@ -259,12 +416,12 @@ export function EmailTemplatesPage() {
                         {template.description && (
                           <p className="text-sm text-gray-600 mb-3">{template.description}</p>
                         )}
-                        {template.variables && template.variables.length > 0 && (
+                        {template.variables && Object.keys(template.variables).length > 0 && (
                           <div className="flex flex-wrap gap-2">
                             <span className="text-xs text-gray-500">Available variables:</span>
-                            {template.variables.map(v => (
-                              <code key={v} className="text-xs bg-gray-100 px-2 py-1 rounded font-mono">
-                                {`{{${v}}}`}
+                            {Object.entries(template.variables).map(([key, desc]) => (
+                              <code key={key} className="text-xs bg-gray-100 px-2 py-1 rounded font-mono border border-gray-200" title={desc}>
+                                {`{{${key}}}`}
                               </code>
                             ))}
                           </div>

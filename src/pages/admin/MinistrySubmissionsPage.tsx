@@ -1,19 +1,21 @@
 import React, { useEffect, useState } from 'react';
-import { Check, X, Eye, Church, Mail, Phone, ExternalLink, RotateCcw } from 'lucide-react';
+import { Check, X } from 'lucide-react';
 import { AdminLayout } from '../../components/admin/AdminLayout';
 import { supabase } from '../../lib/supabase';
 
 interface MinistrySubmission {
   id: string;
-  name: string;
+  ministry_name: string;
   type: 'ministry' | 'church';
   description: string;
-  contact_email?: string;
-  contact_phone?: string;
+  meeting_time: string;
+  meeting_location: string;
   website?: string;
-  meeting_time?: string;
-  meeting_location?: string;
-  filters?: string[];
+  instagram?: string;
+  contact_name: string;
+  contact_email: string;
+  contact_phone?: string;
+  campus_groups?: string[];
   status: 'pending' | 'approved' | 'rejected';
   created_at: string;
 }
@@ -21,11 +23,14 @@ interface MinistrySubmission {
 export function MinistrySubmissionsPage() {
   const [submissions, setSubmissions] = useState<MinistrySubmission[]>([]);
   const [loading, setLoading] = useState(true);
-  const [filter, setFilter] = useState<'all' | 'pending' | 'approved' | 'rejected'>('pending');
   const [selectedSubmission, setSelectedSubmission] = useState<MinistrySubmission | null>(null);
+  const [filters, setFilters] = useState('');
+  const [processing, setProcessing] = useState(false);
+  const [existingCategories, setExistingCategories] = useState<string[]>([]);
 
   useEffect(() => {
     loadSubmissions();
+    loadExistingCategories();
   }, []);
 
   const loadSubmissions = async () => {
@@ -33,6 +38,7 @@ export function MinistrySubmissionsPage() {
       const { data, error } = await supabase
         .from('ministry_submissions')
         .select('*')
+        .eq('status', 'pending')
         .order('created_at', { ascending: false });
 
       if (error) throw error;
@@ -44,383 +50,195 @@ export function MinistrySubmissionsPage() {
     }
   };
 
-  const updateStatus = async (id: string, status: 'pending' | 'approved' | 'rejected') => {
+  const loadExistingCategories = async () => {
+    const { data } = await supabase.from('ministries').select('filters');
+    if (data) {
+      const allFilters = data.flatMap(m => m.filters || []);
+      const uniqueFilters = Array.from(new Set(allFilters)).sort();
+      setExistingCategories(uniqueFilters);
+    }
+  };
+
+  const handleReject = async (id: string) => {
+    if (!confirm('Are you sure you want to reject this submission?')) return;
+
     try {
       const { error } = await supabase
         .from('ministry_submissions')
-        .update({ status })
+        .update({ status: 'rejected' })
         .eq('id', id);
 
       if (error) throw error;
-
-      setSubmissions(submissions.map(sub =>
-        sub.id === id ? { ...sub, status } : sub
-      ));
-
-      // If approved, add to ministries table
-      if (status === 'approved') {
-        const submission = submissions.find(s => s.id === id);
-        if (submission) {
-          await addToMinistries(submission);
-        }
-      }
+      setSubmissions(submissions.filter(s => s.id !== id));
     } catch (error) {
-      console.error('Error updating status:', error);
-      alert('Failed to update status');
+      console.error('Error rejecting submission:', error);
+      alert('Failed to reject submission');
     }
   };
 
-  const addToMinistries = async (submission: MinistrySubmission) => {
+  const handleApproveClick = (submission: MinistrySubmission) => {
+    setSelectedSubmission(submission);
+    setFilters('');
+  };
+
+  const addFilter = (category: string) => {
+    const currentFilters = filters.split(',').map(f => f.trim()).filter(f => f);
+    if (!currentFilters.includes(category)) {
+      const newFilters = [...currentFilters, category];
+      setFilters(newFilters.join(', '));
+    }
+  };
+
+  const confirmApprove = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedSubmission) return;
+    
+    if (!filters.trim()) {
+      alert('Please add at least one category/filter before approving.');
+      return;
+    }
+
+    setProcessing(true);
     try {
-      const { error } = await supabase
+      // 1. Create the ministry
+      const filterArray = filters.split(',').map(f => f.trim()).filter(f => f);
+      
+      const { error: createError } = await supabase
         .from('ministries')
-        .insert({
-          name: submission.name,
-          type: submission.type,
-          description: submission.description,
-          contact_email: submission.contact_email,
-          contact_phone: submission.contact_phone,
-          website: submission.website,
-          meeting_time: submission.meeting_time,
-          meeting_location: submission.meeting_location,
-          filters: submission.filters,
-        });
+        .insert([{
+          name: selectedSubmission.ministry_name,
+          type: selectedSubmission.type,
+          description: selectedSubmission.description,
+          meeting_time: selectedSubmission.meeting_time,
+          meeting_location: selectedSubmission.meeting_location,
+          website: selectedSubmission.website,
+          instagram: selectedSubmission.instagram,
+          contact_email: selectedSubmission.contact_email,
+          contact_phone: selectedSubmission.contact_phone,
+          contact_person: selectedSubmission.contact_name,
+          campus_groups: selectedSubmission.campus_groups,
+          filters: filterArray,
+          approved: true
+        }]);
 
-      if (error) throw error;
-      alert(`${submission.name} has been added to the public ministries list!`);
-    } catch (error) {
-      console.error('Error adding to ministries:', error);
-      alert('Approved but failed to add to ministries list');
+      if (createError) throw createError;
+
+      // 2. Update submission status
+      const { error: updateError } = await supabase
+        .from('ministry_submissions')
+        .update({ status: 'approved' })
+        .eq('id', selectedSubmission.id);
+
+      if (updateError) throw updateError;
+
+      // Success
+      alert('Ministry approved and created successfully!');
+      setSubmissions(submissions.filter(s => s.id !== selectedSubmission.id));
+      setSelectedSubmission(null);
+    } catch (error: any) {
+      console.error('Error approving submission:', error);
+      alert(`Failed to approve: ${error.message}`);
+    } finally {
+      setProcessing(false);
     }
-  };
-
-  const filteredSubmissions = submissions.filter(sub => {
-    if (filter === 'all') return true;
-    return sub.status === filter;
-  });
-
-  const stats = {
-    total: submissions.length,
-    pending: submissions.filter(s => s.status === 'pending').length,
-    approved: submissions.filter(s => s.status === 'approved').length,
-    rejected: submissions.filter(s => s.status === 'rejected').length,
   };
 
   return (
     <AdminLayout>
       <div className="space-y-6">
-        {/* Header */}
         <div>
           <h1 className="font-heading text-3xl font-bold text-gray-900">Ministry Submissions</h1>
-          <p className="text-gray-600 mt-2">Review and approve ministry/church submissions</p>
+          <p className="text-gray-600 mt-2">Review and approve new ministry submissions</p>
         </div>
 
-        {/* Stats */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-          <div className="bg-white rounded-lg shadow-sm p-4">
-            <p className="text-sm font-medium text-gray-600">Total Submissions</p>
-            <p className="text-2xl font-bold text-gray-900 mt-1">{stats.total}</p>
+        {loading ? (
+          <div className="text-center py-12">
+            <div className="w-12 h-12 border-4 border-gold border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+            <p className="text-gray-600">Loading submissions...</p>
           </div>
-          <div className="bg-white rounded-lg shadow-sm p-4">
-            <p className="text-sm font-medium text-gray-600">Pending</p>
-            <p className="text-2xl font-bold text-orange-600 mt-1">{stats.pending}</p>
+        ) : submissions.length === 0 ? (
+          <div className="bg-white rounded-xl shadow-sm p-12 text-center">
+            <p className="text-gray-600">No pending submissions.</p>
           </div>
-          <div className="bg-white rounded-lg shadow-sm p-4">
-            <p className="text-sm font-medium text-gray-600">Approved</p>
-            <p className="text-2xl font-bold text-green-600 mt-1">{stats.approved}</p>
-          </div>
-          <div className="bg-white rounded-lg shadow-sm p-4">
-            <p className="text-sm font-medium text-gray-600">Rejected</p>
-            <p className="text-2xl font-bold text-red-600 mt-1">{stats.rejected}</p>
-          </div>
-        </div>
-
-        {/* Filters */}
-        <div className="flex gap-2">
-          <button
-            onClick={() => setFilter('all')}
-            className={`px-4 py-2 rounded-lg font-medium transition-colors ${
-              filter === 'all' ? 'bg-gold text-black' : 'bg-white text-gray-700 hover:bg-gray-100'
-            }`}
-          >
-            All ({stats.total})
-          </button>
-          <button
-            onClick={() => setFilter('pending')}
-            className={`px-4 py-2 rounded-lg font-medium transition-colors ${
-              filter === 'pending' ? 'bg-gold text-black' : 'bg-white text-gray-700 hover:bg-gray-100'
-            }`}
-          >
-            Pending ({stats.pending})
-          </button>
-          <button
-            onClick={() => setFilter('approved')}
-            className={`px-4 py-2 rounded-lg font-medium transition-colors ${
-              filter === 'approved' ? 'bg-gold text-black' : 'bg-white text-gray-700 hover:bg-gray-100'
-            }`}
-          >
-            Approved ({stats.approved})
-          </button>
-          <button
-            onClick={() => setFilter('rejected')}
-            className={`px-4 py-2 rounded-lg font-medium transition-colors ${
-              filter === 'rejected' ? 'bg-gold text-black' : 'bg-white text-gray-700 hover:bg-gray-100'
-            }`}
-          >
-            Rejected ({stats.rejected})
-          </button>
-        </div>
-
-        {/* Submissions List */}
-        <div className="bg-white rounded-lg shadow-sm overflow-hidden">
-          {loading ? (
-            <div className="p-8 text-center">
-              <div className="w-12 h-12 border-4 border-gold border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-              <p className="text-gray-600">Loading submissions...</p>
-            </div>
-          ) : filteredSubmissions.length === 0 ? (
-            <div className="p-8 text-center">
-              <p className="text-gray-600">No submissions found</p>
-            </div>
-          ) : (
-            <div className="divide-y divide-gray-200">
-              {filteredSubmissions.map((submission) => (
-                <div key={submission.id} className="p-6 hover:bg-gray-50">
-                  <div className="flex items-start justify-between gap-4">
-                    <div className="flex-1">
-                      <div className="flex items-center gap-3 mb-2">
-                        <Church className="w-5 h-5 text-gray-400" />
-                        <h3 className="font-bold text-lg text-gray-900">{submission.name}</h3>
-                        <span className="px-2 py-1 bg-gray-100 text-gray-700 text-xs font-medium rounded">
-                          {submission.type}
-                        </span>
-                        <span
-                          className={`px-3 py-1 rounded-full text-xs font-medium ${
-                            submission.status === 'approved'
-                              ? 'bg-green-100 text-green-800'
-                              : submission.status === 'rejected'
-                              ? 'bg-red-100 text-red-800'
-                              : 'bg-orange-100 text-orange-800'
-                          }`}
-                        >
-                          {submission.status}
-                        </span>
-                      </div>
-
-                      <p className="text-gray-600 text-sm mb-3 line-clamp-2">{submission.description}</p>
-
-                      <div className="flex flex-wrap gap-4 text-sm text-gray-600">
-                        {submission.contact_email && (
-                          <a
-                            href={`mailto:${submission.contact_email}`}
-                            className="flex items-center gap-1 hover:text-blue-600"
-                          >
-                            <Mail className="w-4 h-4" />
-                            {submission.contact_email}
-                          </a>
-                        )}
-                        {submission.contact_phone && (
-                          <span className="flex items-center gap-1">
-                            <Phone className="w-4 h-4" />
-                            {submission.contact_phone}
-                          </span>
-                        )}
-                        {submission.website && (
-                          <a
-                            href={submission.website}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="flex items-center gap-1 hover:text-blue-600"
-                          >
-                            <ExternalLink className="w-4 h-4" />
-                            Website
-                          </a>
-                        )}
-                      </div>
+        ) : (
+          <div className="grid gap-6">
+            {submissions.map((submission) => (
+              <div key={submission.id} className="bg-white rounded-xl shadow-sm overflow-hidden border border-gray-200">
+                <div className="p-6">
+                  <div className="flex justify-between items-start mb-4">
+                    <div>
+                      <h3 className="font-bold text-xl text-gray-900">{submission.ministry_name}</h3>
+                      <span className="inline-block px-2 py-1 bg-gray-100 text-gray-600 text-xs font-bold rounded uppercase mt-1">
+                        {submission.type}
+                      </span>
                     </div>
-
-                    <div className="flex items-center gap-2">
-                      <button
-                        onClick={() => setSelectedSubmission(submission)}
-                        className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
-                        title="View details"
-                      >
-                        <Eye className="w-5 h-5" />
-                      </button>
-
-                      {submission.status === 'pending' && (
-                        <>
-                          <button
-                            onClick={() => updateStatus(submission.id, 'approved')}
-                            className="p-2 text-green-600 hover:bg-green-50 rounded-lg transition-colors"
-                            title="Approve"
-                          >
-                            <Check className="w-5 h-5" />
-                          </button>
-                          <button
-                            onClick={() => updateStatus(submission.id, 'rejected')}
-                            className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                            title="Reject"
-                          >
-                            <X className="w-5 h-5" />
-                          </button>
-                        </>
-                      )}
-
-                      {submission.status !== 'pending' && (
-                        <button
-                          onClick={() => updateStatus(submission.id, 'pending')}
-                          className="p-2 text-orange-600 hover:bg-orange-50 rounded-lg transition-colors"
-                          title="Reset to pending"
-                        >
-                          <RotateCcw className="w-5 h-5" />
-                        </button>
-                      )}
+                    <div className="text-right text-sm text-gray-500">
+                      Submitted {new Date(submission.created_at).toLocaleDateString()}
                     </div>
                   </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
 
-        {/* Detail Modal */}
+                  <div className="grid md:grid-cols-2 gap-6 mb-6">
+                    <div className="space-y-3">
+                      <div>
+                        <span className="text-xs font-bold text-gray-500 uppercase block">Description</span>
+                        <p className="text-gray-700">{submission.description}</p>
+                      </div>
+                      <div>
+                        <span className="text-xs font-bold text-gray-500 uppercase block">Meeting Info</span>
+                        <p className="text-gray-700">{submission.meeting_time} at {submission.meeting_location}</p>
+                      </div>
+                    </div>
+                    <div className="space-y-3">
+                      <div>
+                        <span className="text-xs font-bold text-gray-500 uppercase block">Contact</span>
+                        <p className="text-gray-700">{submission.contact_name}</p>
+                        <p className="text-gray-700">{submission.contact_email}</p>
+                        {submission.contact_phone && <p className="text-gray-700">{submission.contact_phone}</p>}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex gap-3 pt-4 border-t border-gray-100">
+                    <button onClick={() => handleApproveClick(submission)} className="flex-1 bg-green-600 hover:bg-green-700 text-white py-2 rounded-lg font-bold transition-colors flex items-center justify-center gap-2"><Check className="w-4 h-4" /> Approve</button>
+                    <button onClick={() => handleReject(submission.id)} className="flex-1 bg-red-100 hover:bg-red-200 text-red-700 py-2 rounded-lg font-bold transition-colors flex items-center justify-center gap-2"><X className="w-4 h-4" /> Reject</button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
         {selectedSubmission && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-            <div className="bg-white rounded-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
-              <div className="p-6 border-b border-gray-200">
-                <div className="flex items-center justify-between">
-                  <h2 className="font-heading text-2xl font-bold text-gray-900">
-                    {selectedSubmission.name}
-                  </h2>
-                  <button
-                    onClick={() => setSelectedSubmission(null)}
-                    className="text-gray-400 hover:text-gray-600"
-                  >
-                    <X className="w-6 h-6" />
-                  </button>
-                </div>
-              </div>
-
-              <div className="p-6 space-y-4">
-                <div>
-                  <label className="block text-sm font-bold text-gray-700 mb-1">Type</label>
-                  <p className="text-gray-900 capitalize">{selectedSubmission.type}</p>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-bold text-gray-700 mb-1">Description</label>
-                  <p className="text-gray-900 whitespace-pre-wrap">{selectedSubmission.description}</p>
-                </div>
-
-                {selectedSubmission.contact_email && (
-                  <div>
-                    <label className="block text-sm font-bold text-gray-700 mb-1">Email</label>
-                    <a href={`mailto:${selectedSubmission.contact_email}`} className="text-blue-600 hover:underline">
-                      {selectedSubmission.contact_email}
-                    </a>
-                  </div>
-                )}
-
-                {selectedSubmission.contact_phone && (
-                  <div>
-                    <label className="block text-sm font-bold text-gray-700 mb-1">Phone</label>
-                    <p className="text-gray-900">{selectedSubmission.contact_phone}</p>
-                  </div>
-                )}
-
-                {selectedSubmission.website && (
-                  <div>
-                    <label className="block text-sm font-bold text-gray-700 mb-1">Website</label>
-                    <a
-                      href={selectedSubmission.website}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-blue-600 hover:underline"
-                    >
-                      {selectedSubmission.website}
-                    </a>
-                  </div>
-                )}
-
-                {selectedSubmission.meeting_time && (
-                  <div>
-                    <label className="block text-sm font-bold text-gray-700 mb-1">Meeting Time</label>
-                    <p className="text-gray-900">{selectedSubmission.meeting_time}</p>
-                  </div>
-                )}
-
-                {selectedSubmission.meeting_location && (
-                  <div>
-                    <label className="block text-sm font-bold text-gray-700 mb-1">Meeting Location</label>
-                    <p className="text-gray-900">{selectedSubmission.meeting_location}</p>
-                  </div>
-                )}
-
-                {selectedSubmission.filters && selectedSubmission.filters.length > 0 && (
-                  <div>
-                    <label className="block text-sm font-bold text-gray-700 mb-1">Filters</label>
-                    <div className="flex flex-wrap gap-2">
-                      {selectedSubmission.filters.map((filter, index) => (
-                        <span key={index} className="px-3 py-1 bg-gray-100 text-gray-700 rounded-full text-sm">
-                          {filter}
-                        </span>
-                      ))}
+          <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+            <div className="bg-white rounded-xl max-w-md w-full p-6">
+              <h3 className="font-bold text-xl text-gray-900 mb-4">Approve Ministry</h3>
+              <p className="text-gray-600 mb-4">Please assign categories/filters for <strong>{selectedSubmission.ministry_name}</strong> before approving.</p>
+              <form onSubmit={confirmApprove}>
+                <div className="mb-6">
+                  <label className="block text-sm font-bold text-gray-700 mb-2">Categories (Required)</label>
+                  <input type="text" value={filters} onChange={(e) => setFilters(e.target.value)} className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-gold focus:outline-none" placeholder="e.g. Bible Study, Worship, Service" required />
+                  <p className="text-xs text-gray-500 mt-1">Comma-separated values</p>
+                  
+                  {existingCategories.length > 0 && (
+                    <div className="mt-3">
+                      <p className="text-xs font-bold text-gray-500 mb-2">Quick Add:</p>
+                      <div className="flex flex-wrap gap-2">
+                        {existingCategories.map(cat => (
+                          <button
+                            key={cat}
+                            type="button"
+                            onClick={() => addFilter(cat)}
+                            className="px-2 py-1 bg-gray-100 hover:bg-gold/20 text-xs rounded-full transition-colors border border-gray-200"
+                          >
+                            + {cat}
+                          </button>
+                        ))}
+                      </div>
                     </div>
-                  </div>
-                )}
-
-                <div>
-                  <label className="block text-sm font-bold text-gray-700 mb-1">Submitted</label>
-                  <p className="text-gray-900">{new Date(selectedSubmission.created_at).toLocaleString()}</p>
+                  )}
                 </div>
-
-                <div>
-                  <label className="block text-sm font-bold text-gray-700 mb-1">Status</label>
-                  <span
-                    className={`inline-block px-3 py-1 rounded-full text-sm font-medium ${
-                      selectedSubmission.status === 'approved'
-                        ? 'bg-green-100 text-green-800'
-                        : selectedSubmission.status === 'rejected'
-                        ? 'bg-red-100 text-red-800'
-                        : 'bg-orange-100 text-orange-800'
-                    }`}
-                  >
-                    {selectedSubmission.status}
-                  </span>
-                </div>
-              </div>
-
-              <div className="p-6 border-t border-gray-200 flex gap-3">
-                {selectedSubmission.status === 'pending' && (
-                  <>
-                    <button
-                      onClick={() => {
-                        updateStatus(selectedSubmission.id, 'approved');
-                        setSelectedSubmission(null);
-                      }}
-                      className="flex-1 px-4 py-2 bg-green-600 hover:bg-green-700 text-white font-bold rounded-lg transition-colors"
-                    >
-                      Approve & Add to Ministries
-                    </button>
-                    <button
-                      onClick={() => {
-                        updateStatus(selectedSubmission.id, 'rejected');
-                        setSelectedSubmission(null);
-                      }}
-                      className="flex-1 px-4 py-2 bg-red-600 hover:bg-red-700 text-white font-bold rounded-lg transition-colors"
-                    >
-                      Reject
-                    </button>
-                  </>
-                )}
-                <button
-                  onClick={() => setSelectedSubmission(null)}
-                  className="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 font-medium rounded-lg transition-colors"
-                >
-                  Close
-                </button>
-              </div>
+                <div className="flex gap-3"><button type="button" onClick={() => setSelectedSubmission(null)} className="flex-1 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold rounded-lg transition-colors">Cancel</button><button type="submit" disabled={processing} className="flex-1 py-2 bg-gold hover:bg-gold/90 text-black font-bold rounded-lg transition-colors">{processing ? 'Approving...' : 'Confirm Approval'}</button></div>
+              </form>
             </div>
           </div>
         )}

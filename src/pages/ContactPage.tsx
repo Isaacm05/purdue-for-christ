@@ -5,6 +5,7 @@ import { Footer } from '../components/layout/Footer';
 import { DecorativeRectangle } from '../components/shared/DecorativeRectangles';
 import { BlobButton } from '../components/shared/BlobButton';
 import { supabase } from '../lib/supabase';
+import { sendTemplatedEmail } from '../utils/emailService';
 
 export function ContactPage() {
   const [submitted, setSubmitted] = useState(false);
@@ -48,7 +49,22 @@ export function ContactPage() {
         throw insertError;
       }
 
-      // TODO: Send notification to admin
+      // Notify Admins
+      const { data: adminRecipients } = await supabase
+        .from('notification_recipients')
+        .select('email')
+        .eq('form_type', 'contact_submission');
+
+      if (adminRecipients && adminRecipients.length > 0) {
+        await Promise.all(adminRecipients.map(recipient => 
+          sendTemplatedEmail('contact_submission_notification', recipient.email, {
+            name: formData.name,
+            email: formData.email,
+            subject: formData.subject,
+            message: formData.message
+          })
+        ));
+      }
 
       setSubmitted(true);
     } catch (err) {
@@ -109,7 +125,7 @@ export function ContactPage() {
                   </a>
 
                   <a
-                    href="https://instagram.com/purdueforchrist"
+                    href="https://www.instagram.com/purdue_worship/"
                     target="_blank"
                     rel="noopener noreferrer"
                     className="flex items-center gap-4 p-4 bg-white rounded-lg hover:shadow-md transition-shadow"

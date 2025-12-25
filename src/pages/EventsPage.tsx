@@ -35,10 +35,14 @@ export function EventsPage() {
 
   const loadEvents = async () => {
     try {
+      // Get start of current month in local time to ensure calendar is populated correctly
+      const today = new Date();
+      const startOfMonth = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-01`;
+
       const { data, error } = await supabase
         .from('events')
         .select('*')
-        .gte('date', new Date().toISOString().split('T')[0]) // Only future events
+        .gte('date', startOfMonth)
         .order('date', { ascending: true });
 
       if (error) throw error;
@@ -57,15 +61,27 @@ export function EventsPage() {
   const firstDayOfMonth = new Date(year, month, 1).getDay();
   const daysInMonth = new Date(year, month + 1, 0).getDate();
 
+  // Filter for upcoming events (today or future)
+  const upcomingEvents = events.filter(e => {
+    const [y, m, d] = e.date.split('-').map(Number);
+    const eventDate = new Date(y, m - 1, d); // Local midnight
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    return eventDate >= today;
+  });
+
   // Get events for current month
   const monthEvents = events.filter(e => {
-    const eventDate = new Date(e.date);
-    return eventDate.getMonth() === month && eventDate.getFullYear() === year;
+    const [y, m, d] = e.date.split('-').map(Number);
+    return m - 1 === month && y === year;
   });
 
   // Get events for a specific day
   const getEventsForDay = (day: number) => {
-    return monthEvents.filter(e => new Date(e.date).getDate() === day);
+    return monthEvents.filter(e => {
+      const [_, __, d] = e.date.split('-').map(Number);
+      return d === day;
+    });
   };
 
   const prevMonth = () => {
@@ -206,15 +222,15 @@ export function EventsPage() {
                 <div className="w-12 h-12 border-4 border-gold border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
                 <p className="text-gray-600">Loading events...</p>
               </div>
-            ) : events.length === 0 ? (
+            ) : upcomingEvents.length === 0 ? (
               <div className="text-center py-12">
                 <Calendar className="w-16 h-16 text-gray-300 mx-auto mb-4" />
                 <p className="text-gray-600">No upcoming events. Check back soon!</p>
               </div>
             ) : (
               <div className="space-y-4">
-                {events.slice(0, 6).map(event => {
-                  const eventDate = new Date(event.date);
+                {upcomingEvents.slice(0, 6).map(event => {
+                  const [y, m, d] = event.date.split('-').map(Number);
                   return (
                     <button
                       key={event.id}
@@ -224,10 +240,10 @@ export function EventsPage() {
                       {/* Date */}
                       <div className="shrink-0 w-16 text-center">
                         <span className="block text-xs font-bold text-gold uppercase">
-                          {MONTHS[eventDate.getMonth()].slice(0, 3)}
+                          {MONTHS[m - 1].slice(0, 3)}
                         </span>
                         <span className="block text-3xl font-heading font-bold text-gray-900">
-                          {eventDate.getDate()}
+                          {d}
                         </span>
                       </div>
 
@@ -314,10 +330,10 @@ export function EventsPage() {
                 <div className="flex items-start gap-4">
                   <div className="text-center">
                     <span className="block text-xs font-bold text-gold uppercase">
-                      {MONTHS[new Date(selectedEvent.date).getMonth()].slice(0, 3)}
+                      {MONTHS[parseInt(selectedEvent.date.split('-')[1]) - 1].slice(0, 3)}
                     </span>
                     <span className="block text-4xl font-heading font-bold text-gray-900">
-                      {new Date(selectedEvent.date).getDate()}
+                      {parseInt(selectedEvent.date.split('-')[2])}
                     </span>
                   </div>
                   <div>

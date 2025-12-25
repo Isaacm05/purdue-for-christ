@@ -5,8 +5,8 @@ import { Footer } from '../components/layout/Footer';
 import { DecorativeRectangle } from '../components/shared/DecorativeRectangles';
 import { BlobButton } from '../components/shared/BlobButton';
 import { supabase } from '../lib/supabase';
+import { sendTemplatedEmail } from '../utils/emailService';
 
-const CATEGORIES = ['Worship', 'Bible Study', 'Fellowship', 'Service', 'Housing', 'Other'];
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
 export function SubmitMinistryPage() {
@@ -16,7 +16,6 @@ export function SubmitMinistryPage() {
   const [honeypot, setHoneypot] = useState('');
   const [formData, setFormData] = useState({
     ministryName: '',
-    category: '',
     description: '',
     smallGroups: '',
     smallGroupsOther: '',
@@ -83,8 +82,69 @@ export function SubmitMinistryPage() {
       }
 
       // TODO: Handle picture upload to storage
-      // TODO: Send notification to admin
-      // TODO: If interested in ambassador, add to ambassador applications
+
+      // Notify Admins
+      const { data: adminRecipients } = await supabase
+        .from('notification_recipients')
+        .select('email')
+        .eq('form_type', 'ministry_submission');
+
+      if (adminRecipients && adminRecipients.length > 0) {
+        await Promise.all(adminRecipients.map(recipient =>
+          sendTemplatedEmail('ministry_submission_notification', recipient.email, {
+            ministry_name: formData.ministryName,
+            contact_name: formData.submitterName,
+            contact_email: formData.submitterEmail || formData.contactEmail,
+            description: formData.description
+          })
+        ));
+      }
+
+      // If interested in ambassador, add to ambassador applications
+      if (formData.interestedInAmbassador) {
+        const { error: ambassadorError } = await supabase
+          .from('ambassador_applications')
+          .insert([
+            {
+              name: formData.submitterName,
+              email: formData.submitterEmail || formData.contactEmail,
+              ministry: formData.ministryName,
+              motivation: `Submitted via ministry form for ${formData.ministryName}`,
+              status: 'pending',
+            },
+          ]);
+
+        if (ambassadorError) {
+          console.error('Error creating ambassador application:', ambassadorError);
+        } else {
+          // Send confirmation email to user
+          try {
+            await sendTemplatedEmail('ministry_ambassador_interest', formData.submitterEmail || formData.contactEmail, {
+              name: formData.submitterName,
+              email: formData.submitterEmail || formData.contactEmail,
+              ministry: formData.ministryName
+            });
+          } catch (emailError) {
+            console.error('Failed to send confirmation email:', emailError);
+          }
+
+          // Notify admins about ambassador application
+          const { data: ambassadorRecipients } = await supabase
+            .from('notification_recipients')
+            .select('email')
+            .eq('form_type', 'ambassador_application');
+
+          if (ambassadorRecipients && ambassadorRecipients.length > 0) {
+            await Promise.all(ambassadorRecipients.map(recipient =>
+              sendTemplatedEmail('ambassador_application_notification', recipient.email, {
+                name: formData.submitterName,
+                ministry: formData.ministryName,
+                motivation: `Submitted via ministry form for ${formData.ministryName}`
+              })
+            ));
+          }
+        }
+      }
 
       setSubmitted(true);
     } catch (err) {
@@ -189,23 +249,6 @@ export function SubmitMinistryPage() {
                     className="w-full p-4 bg-white blob-input border-2 border-gold/30 focus:border-gold focus:outline-none text-gray-800"
                     placeholder="e.g. Grace Youth Fellowship"
                   />
-                </div>
-
-                <div className="space-y-2">
-                  <label className="block text-sm font-bold text-gray-700">Category *</label>
-                  <div className="relative">
-                    <select
-                      name="category"
-                      value={formData.category}
-                      onChange={handleChange}
-                      required
-                      className="w-full p-4 bg-white blob-input border-2 border-gold/30 focus:border-gold focus:outline-none appearance-none cursor-pointer"
-                    >
-                      <option value="">Select a category</option>
-                      {CATEGORIES.map(cat => <option key={cat} value={cat}>{cat}</option>)}
-                    </select>
-                    <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 text-gold pointer-events-none" size={20} />
-                  </div>
                 </div>
 
                 <div className="space-y-2">

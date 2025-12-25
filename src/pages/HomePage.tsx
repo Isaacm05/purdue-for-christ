@@ -53,10 +53,14 @@ export function HomePage() {
 
   const loadEvents = async () => {
     try {
+      // Create local date string YYYY-MM-DD to avoid UTC timezone issues
+      const today = new Date();
+      const localDate = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+
       const { data, error } = await supabase
         .from('events')
         .select('*')
-        .gte('date', new Date().toISOString().split('T')[0])
+        .gte('date', localDate)
         .order('date', { ascending: true })
         .limit(3);
 

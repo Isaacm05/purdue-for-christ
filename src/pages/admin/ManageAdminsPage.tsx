@@ -203,20 +203,24 @@ export function ManageAdminsPage() {
   };
 
   const deleteAdmin = async (userId: string, email: string) => {
-    if (!confirm(`Are you sure you want to remove admin access for ${email}?`)) {
+    if (!confirm(`⚠️ PERMANENT DELETION ⚠️\n\nAre you sure you want to PERMANENTLY delete ${email}?\n\nThis will:\n- Remove admin access\n- Delete their authentication account\n- They will NOT be able to log in anymore\n\nThis action CANNOT be undone!`)) {
       return;
     }
 
     try {
-      // Delete from admin_users table
-      const { error: adminError } = await supabase
-        .from('admin_users')
-        .delete()
-        .eq('id', userId);
+      // Call edge function to delete from both admin_users and auth.users
+      const { data, error } = await supabase.functions.invoke('delete-admin-user', {
+        body: { userId },
+      });
 
-      if (adminError) throw adminError;
+      if (error) throw error;
 
-      setSuccess(`Admin user ${email} removed from admin_users table. Note: The user still exists in Supabase Auth. To fully delete, use Supabase Dashboard.`);
+      if (data.partial) {
+        setSuccess(`⚠️ ${email} removed from admin list, but auth account deletion failed. They may still be able to log in but won't have admin access.`);
+      } else {
+        setSuccess(`✅ ${email} has been completely deleted from the system.`);
+      }
+
       await loadAdmins();
     } catch (error: any) {
       console.error('Error deleting admin:', error);

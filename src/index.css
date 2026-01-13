@@ -24,6 +24,26 @@
   .blob-shape-4 { border-radius: 45px 205px 35px 215px / 215px 35px 205px 45px; }
   .blob-shape-5 { border-radius: 225px 25px 235px 35px / 35px 245px 25px 215px; }
   .blob-shape-6 { border-radius: 255px 15px 225px 25px / 25px 225px 25px 255px; }
+
+  /* Quill Editor Styling */
+  .ql-toolbar {
+    @apply bg-gray-50 border-b border-gray-300 !important;
+  }
+
+  .ql-container {
+    @apply font-sans !important;
+    min-height: 300px !important;
+  }
+
+  .ql-editor {
+    @apply text-gray-900 !important;
+    min-height: 300px !important;
+    font-size: 14px !important;
+  }
+
+  .ql-editor.ql-blank::before {
+    @apply text-gray-400 italic !important;
+  }
   
   /* Blob Button */
   .blob-button {

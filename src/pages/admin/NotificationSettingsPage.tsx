@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { Bell, Plus, Trash2, Mail } from 'lucide-react';
+import { Bell, Plus, Trash2, Mail, FileText, ArrowRight } from 'lucide-react';
 import { AdminLayout } from '../../components/admin/AdminLayout';
 import { supabase } from '../../lib/supabase';
+import { Link } from 'react-router-dom';
 
 interface Recipient {
   id: string;
@@ -87,6 +88,27 @@ export function NotificationSettingsPage() {
           <h1 className="font-heading text-3xl font-bold text-gray-900">Notification Settings</h1>
           <p className="text-gray-600 mt-2">Manage who receives email notifications for form submissions</p>
         </div>
+
+        {/* Email Templates Link */}
+        <Link
+          to="/admin/email-templates"
+          className="block bg-gradient-to-r from-gold/10 to-yellow-50 border-2 border-gold/30 rounded-xl p-6 hover:border-gold/50 hover:shadow-md transition-all group"
+        >
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-4">
+              <div className="p-3 bg-gold/20 rounded-lg">
+                <FileText className="w-6 h-6 text-gold" />
+              </div>
+              <div>
+                <h3 className="text-lg font-bold text-gray-900 mb-1">Customize Email Templates</h3>
+                <p className="text-sm text-gray-600">
+                  Edit the email messages sent to users and admins for each form type
+                </p>
+              </div>
+            </div>
+            <ArrowRight className="w-6 h-6 text-gold group-hover:translate-x-1 transition-transform" />
+          </div>
+        </Link>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
           {/* Add New Form */}

@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { Mail, Plus, Edit2, Save, X, BookOpen, ChevronDown, ChevronUp } from 'lucide-react';
 import { AdminLayout } from '../../components/admin/AdminLayout';
 import { supabase } from '../../lib/supabase';
+import ReactQuill from 'react-quill';
+import 'react-quill/dist/quill.snow.css';
 
 interface EmailTemplate {
   id: string;
@@ -133,6 +135,64 @@ P.S. We're students too, and we genuinely care about helping you find community 
     description: 'Email sent when someone submits a ministry and checks ambassador interest',
     body: `<h2>Hi {{name}}!</h2><p>Thank you for submitting <strong>{{ministry}}</strong> to our ministry directory and for your interest in becoming a P4C Ambassador!</p><p>We've received your application and our team will review it soon. Being an ambassador is a great way to help connect students with opportunities to grow in their faith at Purdue.</p><p><strong>What happens next?</strong></p><ul><li>Our team will review your ministry submission</li><li>We'll review your ambassador application</li><li>You'll hear from us via email with next steps</li></ul><p>In the meantime, feel free to explore our <a href="https://purdueforchrist.org/ministries">ministry directory</a> and <a href="https://purdueforchrist.org/events">upcoming events</a>.</p><p>Grace and peace,<br/>The P4C Team</p>`,
     variables: { name: 'Submitter Name', email: 'Submitter Email', ministry: 'Ministry Name' }
+  },
+  {
+    name: 'admin_invitation',
+    subject: 'You\'ve been invited to join Purdue for Christ Admin',
+    description: 'Email sent when a master admin creates an invitation for a new admin user',
+    body: `<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+<body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;">
+  <div style="background: linear-gradient(135deg, #D4AF37 0%, #F4D03F 100%); padding: 30px; text-align: center; border-radius: 8px 8px 0 0;">
+    <h1 style="margin: 0; color: #000; font-size: 28px; font-weight: bold;">Purdue for Christ</h1>
+    <p style="margin: 10px 0 0 0; color: #000; font-size: 16px;">Admin Invitation</p>
+  </div>
+
+  <div style="background: #ffffff; padding: 40px; border: 1px solid #e5e5e5; border-top: none; border-radius: 0 0 8px 8px;">
+    <h2 style="margin: 0 0 20px 0; color: #333; font-size: 24px;">You've been invited!</h2>
+
+    <p style="margin: 0 0 20px 0; font-size: 16px;">
+      You've been invited to join the Purdue for Christ admin team as a <strong>{{role}}</strong>.
+    </p>
+
+    <p style="margin: 0 0 30px 0; font-size: 16px;">
+      Click the button below to accept your invitation and create your account:
+    </p>
+
+    <div style="text-align: center; margin: 30px 0;">
+      <a href="{{invitation_url}}" style="display: inline-block; background: linear-gradient(135deg, #D4AF37 0%, #F4D03F 100%); color: #000; text-decoration: none; padding: 15px 40px; border-radius: 8px; font-weight: bold; font-size: 16px;">
+        Accept Invitation
+      </a>
+    </div>
+
+    <p style="margin: 30px 0 0 0; font-size: 14px; color: #666; border-top: 1px solid #e5e5e5; padding-top: 20px;">
+      Or copy and paste this link into your browser:<br>
+      <a href="{{invitation_url}}" style="color: #D4AF37; word-break: break-all;">{{invitation_url}}</a>
+    </p>
+
+    <p style="margin: 20px 0 0 0; font-size: 14px; color: #666;">
+      This invitation will expire on <strong>{{expires_at}}</strong>.
+    </p>
+
+    <p style="margin: 20px 0 0 0; font-size: 12px; color: #999;">
+      If you didn't expect this invitation, you can safely ignore this email.
+    </p>
+  </div>
+
+  <div style="text-align: center; margin-top: 30px; color: #999; font-size: 12px;">
+    <p>Purdue for Christ Admin System</p>
+  </div>
+</body>
+</html>`,
+    variables: {
+      role: 'Admin role (Admin or Master Admin)',
+      invitation_url: 'Unique invitation link',
+      expires_at: 'Expiration date'
+    }
   }
 ];
 
@@ -452,12 +512,28 @@ The {{ministry_name}} Team`}
                         </div>
                         <div>
                           <label className="block text-sm font-bold text-gray-700 mb-2">Body</label>
-                          <textarea
-                            value={editForm.body}
-                            onChange={(e) => setEditForm({ ...editForm, body: e.target.value })}
-                            rows={12}
-                            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-gold focus:border-gold font-mono text-sm"
-                          />
+                          <div className="border border-gray-300 rounded-lg overflow-hidden">
+                            <ReactQuill
+                              theme="snow"
+                              value={editForm.body}
+                              onChange={(value) => setEditForm({ ...editForm, body: value })}
+                              modules={{
+                                toolbar: [
+                                  [{ 'header': [1, 2, 3, false] }],
+                                  ['bold', 'italic', 'underline'],
+                                  [{ 'list': 'ordered'}, { 'list': 'bullet' }],
+                                  ['link'],
+                                  [{ 'color': [] }, { 'background': [] }],
+                                  [{ 'align': [] }],
+                                  ['clean']
+                                ]
+                              }}
+                              style={{ minHeight: '300px' }}
+                            />
+                          </div>
+                          <p className="mt-2 text-xs text-gray-500">
+                            Use <code className="bg-gray-100 px-1 py-0.5 rounded">{'{{'}</code> and <code className="bg-gray-100 px-1 py-0.5 rounded">{'}}'}</code> for variables (e.g., {'{{name}}'})
+                          </p>
                         </div>
                         <div className="flex gap-3">
                           <button

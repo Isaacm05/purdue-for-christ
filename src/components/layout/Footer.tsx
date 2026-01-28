@@ -16,7 +16,7 @@ const footerLinks = {
   about: [
     { label: 'Our Story', href: '/about' },
     { label: 'Statement of Faith', href: '/about#faith' },
-    { label: 'Ambassadors', href: '/about#ambassadors' },
+    { label: 'Become an Ambassador', href: '/ambassador-application' },
   ],
   connect: [
     { label: 'Events', href: '/events' },

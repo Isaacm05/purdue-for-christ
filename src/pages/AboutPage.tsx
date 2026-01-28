@@ -39,7 +39,7 @@ const values = [
 const vehicles = [
   {
     title: 'Networking',
-    description: 'Through the Missional Unity Network (MUN), we connect everyone committed to Reaching Purdue for Christ Together.',
+    description: 'We connect everyone committed to Reaching Purdue for Christ Together.',
   },
   {
     title: 'Supportive Operations',

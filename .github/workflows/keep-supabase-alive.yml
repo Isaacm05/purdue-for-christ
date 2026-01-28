@@ -1,0 +1,40 @@
+name: Keep Supabase Alive
+
+# Runs every 5 days to prevent Supabase from pausing (free tier pauses after 7 days of inactivity)
+on:
+  schedule:
+    # Run at 12:00 UTC every 5 days
+    - cron: '0 12 */5 * *'
+  workflow_dispatch: # Allow manual trigger
+
+jobs:
+  ping-supabase:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Supabase to keep it alive
+        run: |
+          echo "Pinging Supabase to prevent project pause..."
+
+          # Simple health check query to the Supabase REST API
+          response=$(curl -s -o /dev/null -w "%{http_code}" \
+            "${{ secrets.SUPABASE_URL }}/rest/v1/" \
+            -H "apikey: ${{ secrets.SUPABASE_ANON_KEY }}" \
+            -H "Authorization: Bearer ${{ secrets.SUPABASE_ANON_KEY }}")
+
+          if [ "$response" -eq 200 ]; then
+            echo "✅ Supabase is alive! Response code: $response"
+          else
+            echo "⚠️ Unexpected response code: $response"
+            exit 1
+          fi
+
+      - name: Query a table to generate activity
+        run: |
+          # Query the events table to generate database activity
+          curl -s \
+            "${{ secrets.SUPABASE_URL }}/rest/v1/events?select=id&limit=1" \
+            -H "apikey: ${{ secrets.SUPABASE_ANON_KEY }}" \
+            -H "Authorization: Bearer ${{ secrets.SUPABASE_ANON_KEY }}"
+
+          echo ""
+          echo "✅ Database query completed - Supabase will stay active!"

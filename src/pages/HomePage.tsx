@@ -199,14 +199,20 @@ export function HomePage() {
                   
                   <div className="relative z-10 flex flex-col h-full">
                     <div className="flex justify-between items-start mb-4">
-                      <div className="flex flex-col items-center">
-                        <span className="text-xs font-bold tracking-widest text-gray-500 uppercase mb-1 group-hover:text-white/80 transition-colors">
-                          {MONTHS[new Date(event.date).getMonth()]}
-                        </span>
-                        <span className="text-3xl font-heading font-bold text-gray-900 group-hover:text-white transition-colors">
-                          {new Date(event.date).getDate()}
-                        </span>
-                      </div>
+                      {/* Parse date manually to avoid timezone issues */}
+                      {(() => {
+                        const [, m, d] = event.date.split('-').map(Number);
+                        return (
+                          <div className="flex flex-col items-center">
+                            <span className="text-xs font-bold tracking-widest text-gray-500 uppercase mb-1 group-hover:text-white/80 transition-colors">
+                              {MONTHS[m - 1]}
+                            </span>
+                            <span className="text-3xl font-heading font-bold text-gray-900 group-hover:text-white transition-colors">
+                              {d}
+                            </span>
+                          </div>
+                        );
+                      })()}
                       {event.ministry && (
                         <span className="text-[10px] font-bold tracking-widest uppercase bg-gray-900/5 px-2 py-1 rounded text-gray-600 group-hover:bg-white/20 group-hover:text-white transition-colors">
                           {event.ministry}

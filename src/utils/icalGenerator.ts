@@ -26,14 +26,16 @@ export function generateICalendar(events: Event[]): string {
   ];
 
   events.forEach(event => {
-    const eventDate = new Date(event.date);
+    // Parse date manually to avoid timezone issues
+    // new Date(string) interprets as UTC, causing off-by-one errors in western timezones
+    const [year, month, day] = event.date.split('-').map(Number);
+    const eventDate = new Date(year, month - 1, day);
 
     // Parse time if available
     let startDateTime = eventDate;
     if (event.time) {
       const [hours, minutes] = event.time.split(':').map(Number);
-      startDateTime = new Date(eventDate);
-      startDateTime.setHours(hours || 0, minutes || 0, 0, 0);
+      startDateTime = new Date(year, month - 1, day, hours || 0, minutes || 0, 0, 0);
     }
 
     // End time is 1 hour after start by default
@@ -79,11 +81,13 @@ export function generateICalendar(events: Event[]): string {
       ical.push(`DTSTART:${formatDateTime(startDateTime)}`);
       ical.push(`DTEND:${formatDateTime(endDateTime)}`);
     } else {
-      // All-day event
-      ical.push(`DTSTART;VALUE=DATE:${formatDate(eventDate)}`);
-      const nextDay = new Date(eventDate);
-      nextDay.setDate(nextDay.getDate() + 1);
-      ical.push(`DTEND;VALUE=DATE:${formatDate(nextDay)}`);
+      // All-day event - use local date components to avoid timezone issues
+      const dateStr = `${year}${String(month).padStart(2, '0')}${String(day).padStart(2, '0')}`;
+      ical.push(`DTSTART;VALUE=DATE:${dateStr}`);
+      // End date for all-day events is exclusive, so use next day
+      const nextDay = new Date(year, month - 1, day + 1);
+      const nextDateStr = `${nextDay.getFullYear()}${String(nextDay.getMonth() + 1).padStart(2, '0')}${String(nextDay.getDate()).padStart(2, '0')}`;
+      ical.push(`DTEND;VALUE=DATE:${nextDateStr}`);
     }
 
     ical.push(`SUMMARY:${summary}`);
